@@ -86,8 +86,7 @@ const web3AuthConfig: Web3AuthContextConfig = {
 // injected() covers MiniPay + MetaMask.
 // web3AuthConnector bridges Web3Auth into wagmi via the module-level provider store.
 
-let alch_key =
-  "https://celo-mainnet.g.alchemy.com/v2/REMOVED";
+let alch_key = "https://celo-mainnet.g.alchemy.com/v2/REMOVED";
 
 export const wagmiConfig = createConfig({
   chains: [celo],
@@ -97,11 +96,7 @@ export const wagmiConfig = createConfig({
       // Alchemy is the primary — authenticated, fastest, rate-limit protected.
       // Public RPCs are fallbacks only; http() with no URL omitted (redundant with forno).
       ...(alch_key
-        ? [
-            http(
-              "https://celo-mainnet.g.alchemy.com/v2/REMOVED",
-            ),
-          ]
+        ? [http("https://celo-mainnet.g.alchemy.com/v2/REMOVED")]
         : []),
       http("https://forno.celo.org"),
       http("https://rpc.ankr.com/celo"),
