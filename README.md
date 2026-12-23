@@ -14,15 +14,20 @@ Set a timer — 10, 25, 45 minutes, or a custom duration up to 2 hours — and s
 
 ### Pet evolution
 
-Your pet's stage is determined by cumulative XP:
+Pets have ten levels, set by the XP they earned this season (about one XP for every second of focus):
 
-| Stage  | Description                         |
-| ------ | ----------------------------------- |
-| Egg    | Starting state for every new user   |
-| Baby   | First evolution after early sessions|
-| Teen   | Mid-tier — pet becomes more expressive |
-| Adult  | Long-term commitment milestone      |
-| Elder  | Top tier — reserved for the consistent few |
+| Level | Name    | From XP   |
+| ----- | ------- | --------- |
+| 1     | Ember   | 0         |
+| 2     | Glitch  | 10,800    |
+| 3     | Byte    | 54,000    |
+| 4     | Spark   | 144,000   |
+| 5     | Volt    | 324,000   |
+| 6     | Rogue   | 648,000   |
+| 7     | Titan   | 1,152,000 |
+| 8     | Nova    | 1,980,000 |
+| 9     | Zenith  | 3,240,000 |
+| 10    | Eternal | 5,400,000 |
 
 ### Health and decay
 
@@ -31,10 +36,6 @@ Pets lose 10 health every 24 hours. Neglect long enough and the pet goes dormant
 ### Streaks and bonuses
 
 A daily streak is maintained by completing at least one session per day. Streak length adds a percentage bonus to XP earned. A streak shield (purchasable in the shop) absorbs one missed day without resetting the counter.
-
-### Night owl bonus
-
-Sessions started between midnight and 6 AM receive a 1.1x XP multiplier.
 
 ---
 
@@ -56,34 +57,25 @@ Streams can be stopped at any time.
 
 ## Shop
 
-Items are purchased with G$. A 10% fee on all shop transactions is redirected to the UBI pool.
+Headwear, eyewear, spirits, auras, worlds and power-ups. Some are sold, some unlock at a level, and some can only be earned with streaks or focus time. Prices are in G$ in Valora and on the web, and in USDT in MiniPay.
 
-| Item         | Price    | Effect                                      |
-| ------------ | -------- | ------------------------------------------- |
-| Food         | 10 G$    | Restores pet health                         |
-| Super Food   | 30 G$    | Restores more health                        |
-| Energy Drink | 25 G$    | Activates a 2x XP boost for 24 hours        |
-| Shield       | 100 G$   | Protects streak from one missed day         |
-| Revival      | 50 G$    | Revives a dormant pet                       |
-| Cosmetics    | varies   | Equippable items displayed on the pet view  |
-
----
-
-## Identity verification
-
-Users who complete GoodDollar's face verification receive a verified badge on their profile and leaderboard entry. Verification is handled through the GoodDollar Identity SDK and does not store biometric data on FocusPet.
+Items live in `dapp/src/config/items.ts` (how they look) and `contracts/scripts/items.json` (what they cost). A test checks that the two agree.
 
 ---
 
 ## Leaderboard
 
-A global leaderboard ranks users by XP. Each entry shows username, pet stage, streak length, and verified status. The leaderboard is open — no wallet connection required to view it.
+The best 100 players of the week and of the season. The week starts on Monday at midnight UTC.
 
 ---
 
-## MiniPay
+## Signing in
 
-FocusPet runs natively inside Opera MiniPay. MiniPay users are connected automatically using the injected provider — no additional setup or wallet extension required. Gas is covered via cUSD.
+| Where           | How                     | Pays in | Network fees                      |
+| --------------- | ----------------------- | ------- | --------------------------------- |
+| Web             | Email or Google (Magic) | G$      | Paid by FocusPet                  |
+| Inside Valora   | Valora wallet           | G$      | Paid by the player                |
+| Inside MiniPay  | MiniPay wallet          | USDT    | Paid by the player                |
 
 ---
 
@@ -91,8 +83,8 @@ FocusPet runs natively inside Opera MiniPay. MiniPay users are connected automat
 
 | Layer          | Technology                                      |
 | -------------- | ----------------------------------------------- |
-| Frontend       | Next.js 15 (App Router), React 19, Tailwind v4  |
-| Auth           | Privy (email, social, embedded wallets)         |
+| Frontend       | Next.js 16 (App Router), React 19, Tailwind v4  |
+| Auth           | Magic, Valora (WalletConnect), MiniPay         |
 | Blockchain     | Celo                                            |
 | Contract       | Solidity — UUPS upgradeable (OpenZeppelin)      |
 | Chain reads    | wagmi + viem                                    |
@@ -128,7 +120,7 @@ npm install
 npm run dev
 ```
 
-Required environment variables: Privy app ID, Supabase URL + anon key, Upstash QStash token, WalletConnect project ID, and the deployed contract address on Celo.
+Tests: `npm test` in `dapp/`, `contracts/` and `subgraph/foccc-analytics/`. Launch steps are in [LAUNCH.md](LAUNCH.md).
 
 ---
 
@@ -142,6 +134,8 @@ foccc/
       app/          Next.js App Router pages and API routes
       components/   UI components
       hooks/        Wagmi and app-specific React hooks
-      utils/        Pet stage logic, XP formulas, helpers
+      lib/          Game rules, wallets, formatting
+      providers/    Session, game and timer state
+      server/       Code that only runs on the server
     public/         Static assets — pet sprites, shop images, icons
 ```

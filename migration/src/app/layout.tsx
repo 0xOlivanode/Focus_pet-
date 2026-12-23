@@ -17,7 +17,7 @@ const web3AuthConfig: Web3AuthContextConfig = {
       {
         chainNamespace: "eip155",
         chainId: "0xa4ec",
-        rpcTarget: "https://celo-mainnet.g.alchemy.com/v2/REMOVED",
+        rpcTarget: "https://forno.celo.org",
         displayName: "Celo Mainnet",
         ticker: "CELO",
         tickerName: "Celo",

@@ -9,12 +9,13 @@ import {
   Bytes,
   BigInt,
   BigDecimal,
+  Int8,
 } from "@graphprotocol/graph-ts";
 
 export class User extends Entity {
-  constructor(id: string) {
+  constructor(id: Bytes) {
     super();
-    this.set("id", Value.fromString(id));
+    this.set("id", Value.fromBytes(id));
   }
 
   save(): void {
@@ -22,36 +23,25 @@ export class User extends Entity {
     assert(id != null, "Cannot save User entity without an ID");
     if (id) {
       assert(
-        id.kind == ValueKind.STRING,
-        `Entities of type User must have an ID of type String but the id '${id.displayData()}' is of type ${id.displayKind()}`,
+        id.kind == ValueKind.BYTES,
+        `Entities of type User must have an ID of type Bytes but the id '${id.displayData()}' is of type ${id.displayKind()}`,
       );
-      store.set("User", id.toString(), this);
+      store.set("User", id.toBytes().toHexString(), this);
     }
   }
 
-  static loadInBlock(id: string): User | null {
-    return changetype<User | null>(store.get_in_block("User", id));
+  static loadInBlock(id: Bytes): User | null {
+    return changetype<User | null>(
+      store.get_in_block("User", id.toHexString()),
+    );
   }
 
-  static load(id: string): User | null {
-    return changetype<User | null>(store.get("User", id));
+  static load(id: Bytes): User | null {
+    return changetype<User | null>(store.get("User", id.toHexString()));
   }
 
-  get id(): string {
+  get id(): Bytes {
     let value = this.get("id");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toString();
-    }
-  }
-
-  set id(value: string) {
-    this.set("id", Value.fromString(value));
-  }
-
-  get address(): Bytes {
-    let value = this.get("address");
     if (!value || value.kind == ValueKind.NULL) {
       throw new Error("Cannot return null for a required field.");
     } else {
@@ -59,8 +49,8 @@ export class User extends Entity {
     }
   }
 
-  set address(value: Bytes) {
-    this.set("address", Value.fromBytes(value));
+  set id(value: Bytes) {
+    this.set("id", Value.fromBytes(value));
   }
 
   get username(): string {
@@ -76,19 +66,6 @@ export class User extends Entity {
     this.set("username", Value.fromString(value));
   }
 
-  get usernameLower(): string {
-    let value = this.get("usernameLower");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toString();
-    }
-  }
-
-  set usernameLower(value: string) {
-    this.set("usernameLower", Value.fromString(value));
-  }
-
   get petName(): string {
     let value = this.get("petName");
     if (!value || value.kind == ValueKind.NULL) {
@@ -100,324 +77,6 @@ export class User extends Entity {
 
   set petName(value: string) {
     this.set("petName", Value.fromString(value));
-  }
-
-  get petNameLower(): string {
-    let value = this.get("petNameLower");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toString();
-    }
-  }
-
-  set petNameLower(value: string) {
-    this.set("petNameLower", Value.fromString(value));
-  }
-
-  get xp(): BigInt {
-    let value = this.get("xp");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set xp(value: BigInt) {
-    this.set("xp", Value.fromBigInt(value));
-  }
-
-  get health(): BigInt {
-    let value = this.get("health");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set health(value: BigInt) {
-    this.set("health", Value.fromBigInt(value));
-  }
-
-  get streak(): BigInt {
-    let value = this.get("streak");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set streak(value: BigInt) {
-    this.set("streak", Value.fromBigInt(value));
-  }
-
-  get totalFocusTime(): BigInt {
-    let value = this.get("totalFocusTime");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set totalFocusTime(value: BigInt) {
-    this.set("totalFocusTime", Value.fromBigInt(value));
-  }
-
-  get totalDonated(): BigInt {
-    let value = this.get("totalDonated");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set totalDonated(value: BigInt) {
-    this.set("totalDonated", Value.fromBigInt(value));
-  }
-
-  get birthTime(): BigInt {
-    let value = this.get("birthTime");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set birthTime(value: BigInt) {
-    this.set("birthTime", Value.fromBigInt(value));
-  }
-
-  get lastInteraction(): BigInt {
-    let value = this.get("lastInteraction");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set lastInteraction(value: BigInt) {
-    this.set("lastInteraction", Value.fromBigInt(value));
-  }
-
-  get boostEndTime(): BigInt {
-    let value = this.get("boostEndTime");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set boostEndTime(value: BigInt) {
-    this.set("boostEndTime", Value.fromBigInt(value));
-  }
-
-  get shieldCount(): BigInt {
-    let value = this.get("shieldCount");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set shieldCount(value: BigInt) {
-    this.set("shieldCount", Value.fromBigInt(value));
-  }
-
-  get activeCosmetic(): string {
-    let value = this.get("activeCosmetic");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toString();
-    }
-  }
-
-  set activeCosmetic(value: string) {
-    this.set("activeCosmetic", Value.fromString(value));
-  }
-
-  get totalSessions(): BigInt {
-    let value = this.get("totalSessions");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set totalSessions(value: BigInt) {
-    this.set("totalSessions", Value.fromBigInt(value));
-  }
-
-  get isActive(): boolean {
-    let value = this.get("isActive");
-    if (!value || value.kind == ValueKind.NULL) {
-      return false;
-    } else {
-      return value.toBoolean();
-    }
-  }
-
-  set isActive(value: boolean) {
-    this.set("isActive", Value.fromBoolean(value));
-  }
-
-  get lastUpdatedBlock(): BigInt {
-    let value = this.get("lastUpdatedBlock");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set lastUpdatedBlock(value: BigInt) {
-    this.set("lastUpdatedBlock", Value.fromBigInt(value));
-  }
-
-  get lastUpdatedAt(): BigInt {
-    let value = this.get("lastUpdatedAt");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set lastUpdatedAt(value: BigInt) {
-    this.set("lastUpdatedAt", Value.fromBigInt(value));
-  }
-}
-
-export class GlobalStats extends Entity {
-  constructor(id: string) {
-    super();
-    this.set("id", Value.fromString(id));
-  }
-
-  save(): void {
-    let id = this.get("id");
-    assert(id != null, "Cannot save GlobalStats entity without an ID");
-    if (id) {
-      assert(
-        id.kind == ValueKind.STRING,
-        `Entities of type GlobalStats must have an ID of type String but the id '${id.displayData()}' is of type ${id.displayKind()}`,
-      );
-      store.set("GlobalStats", id.toString(), this);
-    }
-  }
-
-  static loadInBlock(id: string): GlobalStats | null {
-    return changetype<GlobalStats | null>(
-      store.get_in_block("GlobalStats", id),
-    );
-  }
-
-  static load(id: string): GlobalStats | null {
-    return changetype<GlobalStats | null>(store.get("GlobalStats", id));
-  }
-
-  get id(): string {
-    let value = this.get("id");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toString();
-    }
-  }
-
-  set id(value: string) {
-    this.set("id", Value.fromString(value));
-  }
-
-  get totalUsers(): BigInt {
-    let value = this.get("totalUsers");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set totalUsers(value: BigInt) {
-    this.set("totalUsers", Value.fromBigInt(value));
-  }
-}
-
-export class DailyActivity extends Entity {
-  constructor(id: string) {
-    super();
-    this.set("id", Value.fromString(id));
-  }
-
-  save(): void {
-    let id = this.get("id");
-    assert(id != null, "Cannot save DailyActivity entity without an ID");
-    if (id) {
-      assert(
-        id.kind == ValueKind.STRING,
-        `Entities of type DailyActivity must have an ID of type String but the id '${id.displayData()}' is of type ${id.displayKind()}`,
-      );
-      store.set("DailyActivity", id.toString(), this);
-    }
-  }
-
-  static loadInBlock(id: string): DailyActivity | null {
-    return changetype<DailyActivity | null>(
-      store.get_in_block("DailyActivity", id),
-    );
-  }
-
-  static load(id: string): DailyActivity | null {
-    return changetype<DailyActivity | null>(store.get("DailyActivity", id));
-  }
-
-  get id(): string {
-    let value = this.get("id");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toString();
-    }
-  }
-
-  set id(value: string) {
-    this.set("id", Value.fromString(value));
-  }
-
-  get user(): string {
-    let value = this.get("user");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toString();
-    }
-  }
-
-  set user(value: string) {
-    this.set("user", Value.fromString(value));
-  }
-
-  get date(): BigInt {
-    let value = this.get("date");
-    if (!value || value.kind == ValueKind.NULL) {
-      throw new Error("Cannot return null for a required field.");
-    } else {
-      return value.toBigInt();
-    }
-  }
-
-  set date(value: BigInt) {
-    this.set("date", Value.fromBigInt(value));
   }
 
   get xp(): BigInt {
@@ -446,8 +105,413 @@ export class DailyActivity extends Entity {
     this.set("focusTime", Value.fromBigInt(value));
   }
 
-  get totalSessions(): BigInt {
-    let value = this.get("totalSessions");
+  get streak(): i32 {
+    let value = this.get("streak");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set streak(value: i32) {
+    this.set("streak", Value.fromI32(value));
+  }
+
+  get bestStreak(): i32 {
+    let value = this.get("bestStreak");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set bestStreak(value: i32) {
+    this.set("bestStreak", Value.fromI32(value));
+  }
+
+  get season(): i32 {
+    let value = this.get("season");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set season(value: i32) {
+    this.set("season", Value.fromI32(value));
+  }
+
+  get sessions(): i32 {
+    let value = this.get("sessions");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set sessions(value: i32) {
+    this.set("sessions", Value.fromI32(value));
+  }
+
+  get bornAt(): i32 {
+    let value = this.get("bornAt");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set bornAt(value: i32) {
+    this.set("bornAt", Value.fromI32(value));
+  }
+
+  get lastSessionAt(): i32 {
+    let value = this.get("lastSessionAt");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set lastSessionAt(value: i32) {
+    this.set("lastSessionAt", Value.fromI32(value));
+  }
+
+  get active(): boolean {
+    let value = this.get("active");
+    if (!value || value.kind == ValueKind.NULL) {
+      return false;
+    } else {
+      return value.toBoolean();
+    }
+  }
+
+  set active(value: boolean) {
+    this.set("active", Value.fromBoolean(value));
+  }
+
+  get previous(): Bytes | null {
+    let value = this.get("previous");
+    if (!value || value.kind == ValueKind.NULL) {
+      return null;
+    } else {
+      return value.toBytes();
+    }
+  }
+
+  set previous(value: Bytes | null) {
+    if (!value) {
+      this.unset("previous");
+    } else {
+      this.set("previous", Value.fromBytes(<Bytes>value));
+    }
+  }
+}
+
+export class DayStat extends Entity {
+  constructor(id: Bytes) {
+    super();
+    this.set("id", Value.fromBytes(id));
+  }
+
+  save(): void {
+    let id = this.get("id");
+    assert(id != null, "Cannot save DayStat entity without an ID");
+    if (id) {
+      assert(
+        id.kind == ValueKind.BYTES,
+        `Entities of type DayStat must have an ID of type Bytes but the id '${id.displayData()}' is of type ${id.displayKind()}`,
+      );
+      store.set("DayStat", id.toBytes().toHexString(), this);
+    }
+  }
+
+  static loadInBlock(id: Bytes): DayStat | null {
+    return changetype<DayStat | null>(
+      store.get_in_block("DayStat", id.toHexString()),
+    );
+  }
+
+  static load(id: Bytes): DayStat | null {
+    return changetype<DayStat | null>(store.get("DayStat", id.toHexString()));
+  }
+
+  get id(): Bytes {
+    let value = this.get("id");
+    if (!value || value.kind == ValueKind.NULL) {
+      throw new Error("Cannot return null for a required field.");
+    } else {
+      return value.toBytes();
+    }
+  }
+
+  set id(value: Bytes) {
+    this.set("id", Value.fromBytes(value));
+  }
+
+  get user(): Bytes {
+    let value = this.get("user");
+    if (!value || value.kind == ValueKind.NULL) {
+      throw new Error("Cannot return null for a required field.");
+    } else {
+      return value.toBytes();
+    }
+  }
+
+  set user(value: Bytes) {
+    this.set("user", Value.fromBytes(value));
+  }
+
+  get start(): i32 {
+    let value = this.get("start");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set start(value: i32) {
+    this.set("start", Value.fromI32(value));
+  }
+
+  get seconds(): i32 {
+    let value = this.get("seconds");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set seconds(value: i32) {
+    this.set("seconds", Value.fromI32(value));
+  }
+
+  get xp(): i32 {
+    let value = this.get("xp");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set xp(value: i32) {
+    this.set("xp", Value.fromI32(value));
+  }
+
+  get sessions(): i32 {
+    let value = this.get("sessions");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set sessions(value: i32) {
+    this.set("sessions", Value.fromI32(value));
+  }
+}
+
+export class WeekStat extends Entity {
+  constructor(id: Bytes) {
+    super();
+    this.set("id", Value.fromBytes(id));
+  }
+
+  save(): void {
+    let id = this.get("id");
+    assert(id != null, "Cannot save WeekStat entity without an ID");
+    if (id) {
+      assert(
+        id.kind == ValueKind.BYTES,
+        `Entities of type WeekStat must have an ID of type Bytes but the id '${id.displayData()}' is of type ${id.displayKind()}`,
+      );
+      store.set("WeekStat", id.toBytes().toHexString(), this);
+    }
+  }
+
+  static loadInBlock(id: Bytes): WeekStat | null {
+    return changetype<WeekStat | null>(
+      store.get_in_block("WeekStat", id.toHexString()),
+    );
+  }
+
+  static load(id: Bytes): WeekStat | null {
+    return changetype<WeekStat | null>(store.get("WeekStat", id.toHexString()));
+  }
+
+  get id(): Bytes {
+    let value = this.get("id");
+    if (!value || value.kind == ValueKind.NULL) {
+      throw new Error("Cannot return null for a required field.");
+    } else {
+      return value.toBytes();
+    }
+  }
+
+  set id(value: Bytes) {
+    this.set("id", Value.fromBytes(value));
+  }
+
+  get user(): Bytes {
+    let value = this.get("user");
+    if (!value || value.kind == ValueKind.NULL) {
+      throw new Error("Cannot return null for a required field.");
+    } else {
+      return value.toBytes();
+    }
+  }
+
+  set user(value: Bytes) {
+    this.set("user", Value.fromBytes(value));
+  }
+
+  get start(): i32 {
+    let value = this.get("start");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set start(value: i32) {
+    this.set("start", Value.fromI32(value));
+  }
+
+  get season(): i32 {
+    let value = this.get("season");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set season(value: i32) {
+    this.set("season", Value.fromI32(value));
+  }
+
+  get seconds(): i32 {
+    let value = this.get("seconds");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set seconds(value: i32) {
+    this.set("seconds", Value.fromI32(value));
+  }
+
+  get xp(): i32 {
+    let value = this.get("xp");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set xp(value: i32) {
+    this.set("xp", Value.fromI32(value));
+  }
+
+  get sessions(): i32 {
+    let value = this.get("sessions");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set sessions(value: i32) {
+    this.set("sessions", Value.fromI32(value));
+  }
+}
+
+export class SeasonResult extends Entity {
+  constructor(id: Bytes) {
+    super();
+    this.set("id", Value.fromBytes(id));
+  }
+
+  save(): void {
+    let id = this.get("id");
+    assert(id != null, "Cannot save SeasonResult entity without an ID");
+    if (id) {
+      assert(
+        id.kind == ValueKind.BYTES,
+        `Entities of type SeasonResult must have an ID of type Bytes but the id '${id.displayData()}' is of type ${id.displayKind()}`,
+      );
+      store.set("SeasonResult", id.toBytes().toHexString(), this);
+    }
+  }
+
+  static loadInBlock(id: Bytes): SeasonResult | null {
+    return changetype<SeasonResult | null>(
+      store.get_in_block("SeasonResult", id.toHexString()),
+    );
+  }
+
+  static load(id: Bytes): SeasonResult | null {
+    return changetype<SeasonResult | null>(
+      store.get("SeasonResult", id.toHexString()),
+    );
+  }
+
+  get id(): Bytes {
+    let value = this.get("id");
+    if (!value || value.kind == ValueKind.NULL) {
+      throw new Error("Cannot return null for a required field.");
+    } else {
+      return value.toBytes();
+    }
+  }
+
+  set id(value: Bytes) {
+    this.set("id", Value.fromBytes(value));
+  }
+
+  get user(): Bytes {
+    let value = this.get("user");
+    if (!value || value.kind == ValueKind.NULL) {
+      throw new Error("Cannot return null for a required field.");
+    } else {
+      return value.toBytes();
+    }
+  }
+
+  set user(value: Bytes) {
+    this.set("user", Value.fromBytes(value));
+  }
+
+  get season(): i32 {
+    let value = this.get("season");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set season(value: i32) {
+    this.set("season", Value.fromI32(value));
+  }
+
+  get xp(): BigInt {
+    let value = this.get("xp");
     if (!value || value.kind == ValueKind.NULL) {
       throw new Error("Cannot return null for a required field.");
     } else {
@@ -455,12 +519,12 @@ export class DailyActivity extends Entity {
     }
   }
 
-  set totalSessions(value: BigInt) {
-    this.set("totalSessions", Value.fromBigInt(value));
+  set xp(value: BigInt) {
+    this.set("xp", Value.fromBigInt(value));
   }
 
-  get lastUpdatedAt(): BigInt {
-    let value = this.get("lastUpdatedAt");
+  get focusTime(): BigInt {
+    let value = this.get("focusTime");
     if (!value || value.kind == ValueKind.NULL) {
       throw new Error("Cannot return null for a required field.");
     } else {
@@ -468,7 +532,140 @@ export class DailyActivity extends Entity {
     }
   }
 
-  set lastUpdatedAt(value: BigInt) {
-    this.set("lastUpdatedAt", Value.fromBigInt(value));
+  set focusTime(value: BigInt) {
+    this.set("focusTime", Value.fromBigInt(value));
+  }
+
+  get bestStreak(): i32 {
+    let value = this.get("bestStreak");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set bestStreak(value: i32) {
+    this.set("bestStreak", Value.fromI32(value));
+  }
+
+  get at(): i32 {
+    let value = this.get("at");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set at(value: i32) {
+    this.set("at", Value.fromI32(value));
+  }
+}
+
+export class Global extends Entity {
+  constructor(id: Bytes) {
+    super();
+    this.set("id", Value.fromBytes(id));
+  }
+
+  save(): void {
+    let id = this.get("id");
+    assert(id != null, "Cannot save Global entity without an ID");
+    if (id) {
+      assert(
+        id.kind == ValueKind.BYTES,
+        `Entities of type Global must have an ID of type Bytes but the id '${id.displayData()}' is of type ${id.displayKind()}`,
+      );
+      store.set("Global", id.toBytes().toHexString(), this);
+    }
+  }
+
+  static loadInBlock(id: Bytes): Global | null {
+    return changetype<Global | null>(
+      store.get_in_block("Global", id.toHexString()),
+    );
+  }
+
+  static load(id: Bytes): Global | null {
+    return changetype<Global | null>(store.get("Global", id.toHexString()));
+  }
+
+  get id(): Bytes {
+    let value = this.get("id");
+    if (!value || value.kind == ValueKind.NULL) {
+      throw new Error("Cannot return null for a required field.");
+    } else {
+      return value.toBytes();
+    }
+  }
+
+  set id(value: Bytes) {
+    this.set("id", Value.fromBytes(value));
+  }
+
+  get players(): i32 {
+    let value = this.get("players");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set players(value: i32) {
+    this.set("players", Value.fromI32(value));
+  }
+
+  get sessions(): i32 {
+    let value = this.get("sessions");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set sessions(value: i32) {
+    this.set("sessions", Value.fromI32(value));
+  }
+
+  get seconds(): BigInt {
+    let value = this.get("seconds");
+    if (!value || value.kind == ValueKind.NULL) {
+      throw new Error("Cannot return null for a required field.");
+    } else {
+      return value.toBigInt();
+    }
+  }
+
+  set seconds(value: BigInt) {
+    this.set("seconds", Value.fromBigInt(value));
+  }
+
+  get season(): i32 {
+    let value = this.get("season");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set season(value: i32) {
+    this.set("season", Value.fromI32(value));
+  }
+
+  get seasonStart(): i32 {
+    let value = this.get("seasonStart");
+    if (!value || value.kind == ValueKind.NULL) {
+      return 0;
+    } else {
+      return value.toI32();
+    }
+  }
+
+  set seasonStart(value: i32) {
+    this.set("seasonStart", Value.fromI32(value));
   }
 }

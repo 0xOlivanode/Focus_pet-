@@ -1,0 +1,68 @@
+/* Auras. Only transform and opacity move, so they cost phones nothing. */
+
+.aura { position: absolute; inset: -14%; pointer-events: none; }
+.aura > * { position: absolute; border-radius: 50%; }
+
+.glow { inset: 12%; background: radial-gradient(closest-side, var(--a), transparent); opacity: 0.75; animation: pulse 4s ease-in-out infinite; }
+.ring { inset: 9%; }
+
+.sparks { inset: 0; border-radius: 0 !important; }
+.sparks i {
+  position: absolute; bottom: 14%; left: var(--x); width: 1.6%; aspect-ratio: 1; border-radius: 50%;
+  background: var(--b); box-shadow: 0 0 10px 1px var(--a); opacity: 0;
+  animation: rise var(--t) linear var(--d) infinite;
+}
+
+.ember { --a: #ff6a1f; --b: #ffd08a; }
+.frost { --a: #58c7ff; --b: #e6f8ff; }
+.frost .sparks i { border-radius: 1px; rotate: 45deg; animation-direction: reverse; animation-timing-function: ease-in; }
+.frost .ring { border: 1px solid #aee7ff66; box-shadow: 0 0 34px #58c7ff55, inset 0 0 34px #58c7ff40; animation: pulse 5s ease-in-out infinite reverse; }
+
+.spectrum { --a: #a855f7aa; }
+.spectrum .ring {
+  background: conic-gradient(#ff3d6e, #ff9f1c, #fff04a, #2ee6a6, #22b8ff, #a855f7, #ff3d6e);
+  mask: radial-gradient(closest-side, transparent 84%, #000 86% 92%, transparent 100%);
+  animation: spin 9s linear infinite;
+}
+.spectrum .glow { background: conic-gradient(from 40deg, #ff3d6e, #ff9f1c, #2ee6a6, #22b8ff, #a855f7, #ff3d6e); mask: radial-gradient(closest-side, #000, transparent); opacity: 0.4; }
+
+.solar { --a: #ffb300; --b: #fff1b8; }
+.solar .ring {
+  inset: -4%;
+  background: repeating-conic-gradient(#ffc94d 0 4deg, transparent 4deg 15deg);
+  mask: radial-gradient(closest-side, transparent 38%, #000 46%, transparent 96%);
+  opacity: 0.55; animation: spin 40s linear infinite;
+}
+.solar .glow { inset: 4%; background: radial-gradient(closest-side, #fff0b0, #ffae00 38%, #ff5a0066 68%, transparent); }
+
+.void { --a: #7c3aed; --b: #d8b4fe; }
+.void .glow { inset: 6%; background: radial-gradient(closest-side, #05010c 48%, #6d28d9cc 58%, #c026d344 74%, transparent); opacity: 1; }
+.void .ring { inset: 30% -6%; border: 3px solid #d8b4fe; border-top-color: #7c3aed44; box-shadow: 0 0 26px #a855f7, inset 0 0 22px #a855f799; rotate: -14deg; animation: pulse 4s ease-in-out infinite; }
+
+.supernova { --a: #6ea8ff; --b: #ffffff; }
+.supernova .glow { inset: 2%; background: radial-gradient(closest-side, #ffffff, #cfe4ff 26%, #5b8cff99 52%, #ff5fb233 76%, transparent); }
+.supernova .ring {
+  inset: -8%;
+  background: conic-gradient(from 0deg, transparent 0 6%, #fff 7%, transparent 8% 31%, #ffb3dc 32%, transparent 33% 56%, #fff 57%, transparent 58% 81%, #9cc4ff 82%, transparent 83%);
+  mask: radial-gradient(closest-side, transparent 40%, #000 55%, transparent);
+  animation: spin 60s linear infinite;
+}
+.supernova::after {
+  content: ""; position: absolute; inset: 4%; border-radius: 50%; border: 2px solid #dbe9ff;
+  box-shadow: 0 0 24px #6ea8ff, inset 0 0 24px #ff5fb266; opacity: 0; animation: blast 4.5s ease-out infinite;
+}
+
+.swatch { inset: 6%; }
+.still * { animation-play-state: paused !important; }
+
+@keyframes pulse { 50% { transform: scale(1.06); opacity: 0.55; } }
+@keyframes blast { 0% { transform: scale(0.45); opacity: 0; } 15% { opacity: 0.9; } 70%, 100% { transform: scale(1.12); opacity: 0; } }
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes rise {
+  12% { opacity: 1; }
+  75% { opacity: 0.7; }
+  100% { transform: translate(var(--s), -1400%) scale(0.4); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aura *, .aura::after { animation: none !important; }
+}

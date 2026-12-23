@@ -10,6 +10,70 @@ import {
   BigInt,
 } from "@graphprotocol/graph-ts";
 
+export class FocusSessionRecorded extends ethereum.Event {
+  get params(): FocusSessionRecorded__Params {
+    return new FocusSessionRecorded__Params(this);
+  }
+}
+
+export class FocusSessionRecorded__Params {
+  _event: FocusSessionRecorded;
+
+  constructor(event: FocusSessionRecorded) {
+    this._event = event;
+  }
+
+  get owner(): Address {
+    return this._event.parameters[0].value.toAddress();
+  }
+
+  get duration(): BigInt {
+    return this._event.parameters[1].value.toBigInt();
+  }
+
+  get xpEarned(): BigInt {
+    return this._event.parameters[2].value.toBigInt();
+  }
+
+  get newTotalFocusTime(): BigInt {
+    return this._event.parameters[3].value.toBigInt();
+  }
+
+  get streak(): BigInt {
+    return this._event.parameters[4].value.toBigInt();
+  }
+
+  get newHealth(): BigInt {
+    return this._event.parameters[5].value.toBigInt();
+  }
+}
+
+export class NamesUpdated extends ethereum.Event {
+  get params(): NamesUpdated__Params {
+    return new NamesUpdated__Params(this);
+  }
+}
+
+export class NamesUpdated__Params {
+  _event: NamesUpdated;
+
+  constructor(event: NamesUpdated) {
+    this._event = event;
+  }
+
+  get owner(): Address {
+    return this._event.parameters[0].value.toAddress();
+  }
+
+  get username(): string {
+    return this._event.parameters[1].value.toString();
+  }
+
+  get petName(): string {
+    return this._event.parameters[2].value.toString();
+  }
+}
+
 export class PetBorn extends ethereum.Event {
   get params(): PetBorn__Params {
     return new PetBorn__Params(this);
@@ -54,176 +118,6 @@ export class PetFed__Params {
   }
 }
 
-export class NamesUpdated extends ethereum.Event {
-  get params(): NamesUpdated__Params {
-    return new NamesUpdated__Params(this);
-  }
-}
-
-export class NamesUpdated__Params {
-  _event: NamesUpdated;
-
-  constructor(event: NamesUpdated) {
-    this._event = event;
-  }
-
-  get owner(): Address {
-    return this._event.parameters[0].value.toAddress();
-  }
-
-  get username(): string {
-    return this._event.parameters[1].value.toString();
-  }
-
-  get petName(): string {
-    return this._event.parameters[2].value.toString();
-  }
-}
-
-export class FocusSessionRecorded extends ethereum.Event {
-  get params(): FocusSessionRecorded__Params {
-    return new FocusSessionRecorded__Params(this);
-  }
-}
-
-export class FocusSessionRecorded__Params {
-  _event: FocusSessionRecorded;
-
-  constructor(event: FocusSessionRecorded) {
-    this._event = event;
-  }
-
-  get owner(): Address {
-    return this._event.parameters[0].value.toAddress();
-  }
-
-  get duration(): BigInt {
-    return this._event.parameters[1].value.toBigInt();
-  }
-
-  get xpEarned(): BigInt {
-    return this._event.parameters[2].value.toBigInt();
-  }
-
-  get newTotalFocusTime(): BigInt {
-    return this._event.parameters[3].value.toBigInt();
-  }
-
-  get streak(): BigInt {
-    return this._event.parameters[4].value.toBigInt();
-  }
-
-  get newHealth(): BigInt {
-    return this._event.parameters[5].value.toBigInt();
-  }
-}
-
-export class UserDeleted extends ethereum.Event {
-  get params(): UserDeleted__Params {
-    return new UserDeleted__Params(this);
-  }
-}
-
-export class UserDeleted__Params {
-  _event: UserDeleted;
-
-  constructor(event: UserDeleted) {
-    this._event = event;
-  }
-
-  get owner(): Address {
-    return this._event.parameters[0].value.toAddress();
-  }
-}
-
-export class ItemPurchased extends ethereum.Event {
-  get params(): ItemPurchased__Params {
-    return new ItemPurchased__Params(this);
-  }
-}
-
-export class ItemPurchased__Params {
-  _event: ItemPurchased;
-
-  constructor(event: ItemPurchased) {
-    this._event = event;
-  }
-
-  get buyer(): Address {
-    return this._event.parameters[0].value.toAddress();
-  }
-
-  get item(): string {
-    return this._event.parameters[1].value.toString();
-  }
-}
-
-export class DonationSent extends ethereum.Event {
-  get params(): DonationSent__Params {
-    return new DonationSent__Params(this);
-  }
-}
-
-export class DonationSent__Params {
-  _event: DonationSent;
-
-  constructor(event: DonationSent) {
-    this._event = event;
-  }
-
-  get to(): Address {
-    return this._event.parameters[0].value.toAddress();
-  }
-
-  get amount(): BigInt {
-    return this._event.parameters[1].value.toBigInt();
-  }
-}
-
-export class BoostActivated extends ethereum.Event {
-  get params(): BoostActivated__Params {
-    return new BoostActivated__Params(this);
-  }
-}
-
-export class BoostActivated__Params {
-  _event: BoostActivated;
-
-  constructor(event: BoostActivated) {
-    this._event = event;
-  }
-
-  get owner(): Address {
-    return this._event.parameters[0].value.toAddress();
-  }
-
-  get endTime(): BigInt {
-    return this._event.parameters[1].value.toBigInt();
-  }
-}
-
-export class ShieldAdded extends ethereum.Event {
-  get params(): ShieldAdded__Params {
-    return new ShieldAdded__Params(this);
-  }
-}
-
-export class ShieldAdded__Params {
-  _event: ShieldAdded;
-
-  constructor(event: ShieldAdded) {
-    this._event = event;
-  }
-
-  get owner(): Address {
-    return this._event.parameters[0].value.toAddress();
-  }
-
-  get newCount(): BigInt {
-    return this._event.parameters[1].value.toBigInt();
-  }
-}
-
 export class PetMigrated extends ethereum.Event {
   get params(): PetMigrated__Params {
     return new PetMigrated__Params(this);
@@ -246,177 +140,74 @@ export class PetMigrated__Params {
   }
 }
 
-export class FocusPet__petsResult {
-  value0: BigInt;
-  value1: BigInt;
-  value2: BigInt;
-  value3: BigInt;
-  value4: string;
-  value5: string;
-  value6: BigInt;
-  value7: BigInt;
-  value8: BigInt;
-  value9: BigInt;
-  value10: string;
-  value11: BigInt;
-  value12: BigInt;
+export class PetReset extends ethereum.Event {
+  get params(): PetReset__Params {
+    return new PetReset__Params(this);
+  }
+}
 
-  constructor(
-    value0: BigInt,
-    value1: BigInt,
-    value2: BigInt,
-    value3: BigInt,
-    value4: string,
-    value5: string,
-    value6: BigInt,
-    value7: BigInt,
-    value8: BigInt,
-    value9: BigInt,
-    value10: string,
-    value11: BigInt,
-    value12: BigInt,
-  ) {
-    this.value0 = value0;
-    this.value1 = value1;
-    this.value2 = value2;
-    this.value3 = value3;
-    this.value4 = value4;
-    this.value5 = value5;
-    this.value6 = value6;
-    this.value7 = value7;
-    this.value8 = value8;
-    this.value9 = value9;
-    this.value10 = value10;
-    this.value11 = value11;
-    this.value12 = value12;
+export class PetReset__Params {
+  _event: PetReset;
+
+  constructor(event: PetReset) {
+    this._event = event;
   }
 
-  toMap(): TypedMap<string, ethereum.Value> {
-    let map = new TypedMap<string, ethereum.Value>();
-    map.set("value0", ethereum.Value.fromUnsignedBigInt(this.value0));
-    map.set("value1", ethereum.Value.fromUnsignedBigInt(this.value1));
-    map.set("value2", ethereum.Value.fromUnsignedBigInt(this.value2));
-    map.set("value3", ethereum.Value.fromUnsignedBigInt(this.value3));
-    map.set("value4", ethereum.Value.fromString(this.value4));
-    map.set("value5", ethereum.Value.fromString(this.value5));
-    map.set("value6", ethereum.Value.fromUnsignedBigInt(this.value6));
-    map.set("value7", ethereum.Value.fromUnsignedBigInt(this.value7));
-    map.set("value8", ethereum.Value.fromUnsignedBigInt(this.value8));
-    map.set("value9", ethereum.Value.fromUnsignedBigInt(this.value9));
-    map.set("value10", ethereum.Value.fromString(this.value10));
-    map.set("value11", ethereum.Value.fromUnsignedBigInt(this.value11));
-    map.set("value12", ethereum.Value.fromUnsignedBigInt(this.value12));
-    return map;
+  get owner(): Address {
+    return this._event.parameters[0].value.toAddress();
   }
 
-  getXp(): BigInt {
-    return this.value0;
+  get xp(): BigInt {
+    return this._event.parameters[1].value.toBigInt();
   }
 
-  getHealth(): BigInt {
-    return this.value1;
+  get focusTime(): BigInt {
+    return this._event.parameters[2].value.toBigInt();
   }
 
-  getLastInteraction(): BigInt {
-    return this.value2;
+  get bestStreak(): BigInt {
+    return this._event.parameters[3].value.toBigInt();
+  }
+}
+
+export class SeasonStarted extends ethereum.Event {
+  get params(): SeasonStarted__Params {
+    return new SeasonStarted__Params(this);
+  }
+}
+
+export class SeasonStarted__Params {
+  _event: SeasonStarted;
+
+  constructor(event: SeasonStarted) {
+    this._event = event;
   }
 
-  getBirthTime(): BigInt {
-    return this.value3;
+  get at(): BigInt {
+    return this._event.parameters[0].value.toBigInt();
+  }
+}
+
+export class UserDeleted extends ethereum.Event {
+  get params(): UserDeleted__Params {
+    return new UserDeleted__Params(this);
+  }
+}
+
+export class UserDeleted__Params {
+  _event: UserDeleted;
+
+  constructor(event: UserDeleted) {
+    this._event = event;
   }
 
-  getUsername(): string {
-    return this.value4;
-  }
-
-  getPetName(): string {
-    return this.value5;
-  }
-
-  getStreak(): BigInt {
-    return this.value6;
-  }
-
-  getLastDailySession(): BigInt {
-    return this.value7;
-  }
-
-  getBoostEndTime(): BigInt {
-    return this.value8;
-  }
-
-  getShieldCount(): BigInt {
-    return this.value9;
-  }
-
-  getActiveCosmetic(): string {
-    return this.value10;
-  }
-
-  getTotalDonated(): BigInt {
-    return this.value11;
-  }
-
-  getTotalFocusTime(): BigInt {
-    return this.value12;
+  get owner(): Address {
+    return this._event.parameters[0].value.toAddress();
   }
 }
 
 export class FocusPet extends ethereum.SmartContract {
   static bind(address: Address): FocusPet {
     return new FocusPet("FocusPet", address);
-  }
-
-  pets(param0: Address): FocusPet__petsResult {
-    let result = super.call(
-      "pets",
-      "pets(address):(uint256,uint256,uint256,uint256,string,string,uint256,uint256,uint256,uint256,string,uint256,uint256)",
-      [ethereum.Value.fromAddress(param0)],
-    );
-
-    return new FocusPet__petsResult(
-      result[0].toBigInt(),
-      result[1].toBigInt(),
-      result[2].toBigInt(),
-      result[3].toBigInt(),
-      result[4].toString(),
-      result[5].toString(),
-      result[6].toBigInt(),
-      result[7].toBigInt(),
-      result[8].toBigInt(),
-      result[9].toBigInt(),
-      result[10].toString(),
-      result[11].toBigInt(),
-      result[12].toBigInt(),
-    );
-  }
-
-  try_pets(param0: Address): ethereum.CallResult<FocusPet__petsResult> {
-    let result = super.tryCall(
-      "pets",
-      "pets(address):(uint256,uint256,uint256,uint256,string,string,uint256,uint256,uint256,uint256,string,uint256,uint256)",
-      [ethereum.Value.fromAddress(param0)],
-    );
-    if (result.reverted) {
-      return new ethereum.CallResult();
-    }
-    let value = result.value;
-    return ethereum.CallResult.fromValue(
-      new FocusPet__petsResult(
-        value[0].toBigInt(),
-        value[1].toBigInt(),
-        value[2].toBigInt(),
-        value[3].toBigInt(),
-        value[4].toString(),
-        value[5].toString(),
-        value[6].toBigInt(),
-        value[7].toBigInt(),
-        value[8].toBigInt(),
-        value[9].toBigInt(),
-        value[10].toString(),
-        value[11].toBigInt(),
-        value[12].toBigInt(),
-      ),
-    );
   }
 }

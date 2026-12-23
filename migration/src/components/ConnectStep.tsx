@@ -128,13 +128,13 @@ export function ConnectStep() {
       <div>
         <h1 className="text-2xl font-bold mb-2">FocusPet Migration</h1>
         <p className="text-neutral-400 text-sm max-w-xs">
-          Move your pet, XP, streaks, and funds to your MiniPay address.
+          Move your pet, items and funds to your MiniPay address.
         </p>
       </div>
 
       <div className="w-full max-w-xs bg-neutral-900 border border-neutral-800 rounded-2xl p-4 text-left text-sm text-neutral-400 space-y-1.5">
         <p className="text-white font-medium text-xs uppercase tracking-widest mb-2">What gets migrated</p>
-        <p>✓ Pet name, XP, health, streak</p>
+        <p>✓ Pet name, health and this season&apos;s progress</p>
         <p>✓ Cosmetics and inventory</p>
         <p>✓ USDT balance</p>
         <p>✓ G$ balance</p>

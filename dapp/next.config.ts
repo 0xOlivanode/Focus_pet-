@@ -13,6 +13,22 @@ const nextConfig: NextConfig = {
   },
   // Allow ngrok and any tunnel host for local MiniPay testing
   allowedDevOrigins: ["*.ngrok-free.app", "*.ngrok.io", "*.loca.lt"],
+  // Pictures in the social preview are read from disk while the server runs.
+  outputFileTracingIncludes: { "/api/og": ["./assets/og/*"] },
+  async headers() {
+    return [
+      // Art keeps its name for good: a new picture gets a new file name.
+      { source: "/(pets|items|scenes|badges|sounds)/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }] },
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+        ],
+      },
+    ];
+  },
   experimental: {
     optimizePackageImports: [
       "framer-motion",
@@ -20,16 +36,6 @@ const nextConfig: NextConfig = {
       "wagmi",
       "viem",
       "@supabase/supabase-js",
-    ],
-  },
-  images: {
-    formats: ["image/avif", "image/webp"],
-    minimumCacheTTL: 86400,
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "res.cloudinary.com",
-      },
     ],
   },
 };

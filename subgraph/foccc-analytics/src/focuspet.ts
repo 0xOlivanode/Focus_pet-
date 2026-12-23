@@ -1,259 +1,230 @@
+// Everything here comes from events. Nothing calls the contract, which is what
+// makes a subgraph slow to index and costly to run.
+import { BigInt, Bytes, ethereum } from "@graphprotocol/graph-ts";
 import {
-  PetBorn as PetBornEvent,
-  PetFed as PetFedEvent,
-  FocusSessionRecorded as FocusSessionRecordedEvent,
-  NamesUpdated as NamesUpdatedEvent,
-  UserDeleted as UserDeletedEvent,
-  PetMigrated as PetMigratedEvent,
-  FocusPet,
+  FocusSessionRecorded, NamesUpdated, PetBorn, PetFed, PetMigrated, PetReset, SeasonStarted, UserDeleted,
 } from "../generated/FocusPet/FocusPet";
-import { User, GlobalStats, DailyActivity } from "../generated/schema";
-import { BigInt, Address } from "@graphprotocol/graph-ts";
+import { DayStat, Global, SeasonResult, User, WeekStat } from "../generated/schema";
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
+const DAY = 86400;
+const WEEK = 7 * DAY;
+/** 1 January 1970 was a Thursday, so weeks that start on Monday are 3 days ahead. */
+const MONDAY = 3 * DAY;
+/** Hatching used to record a one-second session. Those aren't real ones. */
+const SHORTEST_SESSION = 30;
+/** Far above what one session can earn. */
+const MOST_XP = BigInt.fromI32(10_000_000);
+const GLOBAL_ID = Bytes.fromHexString("0x00");
 
-/** ASCII-safe toLowerCase for usernames (A-Z → a-z, rest unchanged). */
-function toLower(s: string): string {
-  let result = "";
-  for (let i = 0; i < s.length; i++) {
-    let c = s.charCodeAt(i);
-    if (c >= 65 && c <= 90) {
-      result += String.fromCharCode(c + 32);
-    } else {
-      result += String.fromCharCode(c);
-    }
+const dayOf = (at: i32): i32 => (at / DAY) * DAY;
+const weekOf = (at: i32): i32 => ((at + MONDAY) / WEEK) * WEEK - MONDAY;
+const timeOf = (event: ethereum.Event): i32 => event.block.timestamp.toI32();
+
+function loadGlobal(): Global {
+  let all = Global.load(GLOBAL_ID);
+  if (all == null) {
+    all = new Global(GLOBAL_ID);
+    all.players = 0;
+    all.sessions = 0;
+    all.seconds = BigInt.zero();
+    all.season = 1;
+    all.seasonStart = 0;
   }
-  return result;
+  return all;
 }
 
-function getOrCreateUser(address: Address): User {
-  let id = address.toHexString();
-  let user = User.load(id);
+function startOver(user: User, season: i32): void {
+  user.xp = BigInt.zero();
+  user.focusTime = BigInt.zero();
+  user.streak = 0;
+  user.bestStreak = 0;
+  user.season = season;
+}
+
+function loadUser(address: Bytes, at: i32): User {
+  let user = User.load(address);
   if (user == null) {
-    user = new User(id);
-    user.address = address;
+    user = new User(address);
     user.username = "";
-    user.usernameLower = "";
     user.petName = "";
-    user.petNameLower = "";
-    user.xp = BigInt.fromI32(0);
-    user.health = BigInt.fromI32(0);
-    user.streak = BigInt.fromI32(0);
-    user.totalFocusTime = BigInt.fromI32(0);
-    user.totalDonated = BigInt.fromI32(0);
-    user.birthTime = BigInt.fromI32(0);
-    user.lastInteraction = BigInt.fromI32(0);
-    user.boostEndTime = BigInt.fromI32(0);
-    user.shieldCount = BigInt.fromI32(0);
-    user.activeCosmetic = "";
-    user.totalSessions = BigInt.fromI32(0);
-    user.isActive = true;
-    user.lastUpdatedBlock = BigInt.fromI32(0);
-    user.lastUpdatedAt = BigInt.fromI32(0);
+    user.sessions = 0;
+    user.bornAt = at;
+    user.lastSessionAt = 0;
+    user.active = true;
+    startOver(user, loadGlobal().season);
   }
-  return user as User;
+  return user;
 }
 
-function getOrCreateGlobalStats(): GlobalStats {
-  let stats = GlobalStats.load("global");
-  if (stats == null) {
-    stats = new GlobalStats("global");
-    stats.totalUsers = BigInt.fromI32(0);
-  }
-  return stats as GlobalStats;
+function weekId(address: Bytes, week: i32, season: i32): Bytes {
+  return address.concatI32(week / WEEK).concatI32(season);
 }
 
-/**
- * Reads the full Pet struct from the contract at the current block.
- * This gives us fields not present in any event (streak, totalFocusTime,
- * totalDonated, boostEndTime, shieldCount, activeCosmetic).
- * Uses try_ to avoid reverting the entire handler on failure.
- */
-function syncFromContract(user: User, contractAddress: Address): void {
-  let contract = FocusPet.bind(contractAddress);
-  let result = contract.try_pets(Address.fromBytes(user.address));
-  if (result.reverted) return;
+export function handlePetBorn(event: PetBorn): void {
+  const all = loadGlobal();
+  all.players += 1;
+  all.save();
 
-  let pet = result.value;
-  user.xp = pet.value0;
-  user.health = pet.value1;
-  user.lastInteraction = pet.value2;
-  user.birthTime = pet.value3;
-  // value4 (username) and value5 (petName) are set from events to avoid
-  // overwriting with potentially stale contract data during same-block events.
-  user.streak = pet.value6;
-  // value7 = lastDailySession — not stored in schema
-  user.boostEndTime = pet.value8;
-  user.shieldCount = pet.value9;
-  user.activeCosmetic = pet.value10;
-  user.totalDonated = pet.value11;
-  user.totalFocusTime = pet.value12;
-}
-
-/**
- * Upserts a DailyActivity snapshot for the given user at the block's UTC day.
- * Called after syncFromContract so user.xp / user.totalFocusTime are current.
- */
-function upsertDailyActivity(user: User, blockTimestamp: BigInt): void {
-  const DAY = BigInt.fromI32(86400);
-  const dayTimestamp = blockTimestamp.div(DAY).times(DAY);
-  const id = user.id + "-" + dayTimestamp.toString();
-
-  let activity = DailyActivity.load(id);
-  if (activity == null) {
-    activity = new DailyActivity(id);
-    activity.user = user.id;
-    activity.date = dayTimestamp;
-    activity.totalSessions = BigInt.fromI32(0);
-  }
-
-  activity.xp = user.xp;
-  activity.focusTime = user.totalFocusTime;
-  activity.totalSessions = user.totalSessions;
-  activity.lastUpdatedAt = blockTimestamp;
-  activity.save();
-}
-
-// ─── Event Handlers ─────────────────────────────────────────────────────────
-
-export function handlePetBorn(event: PetBornEvent): void {
-  let user = getOrCreateUser(event.params.owner);
-  user.isActive = true;
-  user.lastUpdatedBlock = event.block.number;
-  user.lastUpdatedAt = event.block.timestamp;
-  syncFromContract(user, event.address);
+  const user = loadUser(event.params.owner, timeOf(event));
+  // Someone who deleted their pet and hatched another one starts from nothing.
+  startOver(user, all.season);
+  user.bornAt = timeOf(event);
+  user.active = true;
+  user.previous = null;
   user.save();
-
-  let stats = getOrCreateGlobalStats();
-  stats.totalUsers = stats.totalUsers.plus(BigInt.fromI32(1));
-  stats.save();
 }
 
-export function handlePetFed(event: PetFedEvent): void {
-  let user = getOrCreateUser(event.params.owner);
+export function handleFocusSession(event: FocusSessionRecorded): void {
+  const at = timeOf(event);
+  const user = loadUser(event.params.owner, at);
+  user.xp = user.xp.plus(event.params.xpEarned);
+  user.focusTime = event.params.newTotalFocusTime;
+  user.streak = event.params.streak.toI32();
+  if (user.streak > user.bestStreak) user.bestStreak = user.streak;
 
-  // Write event values first — these are authoritative for this block.
+  // The first contract had no limit on what a caller could claim as a session.
+  const counts = event.params.duration.ge(BigInt.fromI32(SHORTEST_SESSION)) && event.params.duration.le(BigInt.fromI32(DAY));
+  if (counts) {
+    user.lastSessionAt = at;
+    user.sessions += 1;
+  }
+  user.save();
+  if (!counts) return;
+
+  const seconds = event.params.duration.toI32();
+  // The first contract paid out streams of any length here, and toI32 stops the subgraph when it overflows.
+  const xp = event.params.xpEarned.lt(MOST_XP) ? event.params.xpEarned.toI32() : 0;
+
+  const day = dayOf(at);
+  const dayId = user.id.concatI32(day / DAY);
+  let today = DayStat.load(dayId);
+  if (today == null) {
+    today = new DayStat(dayId);
+    today.user = user.id;
+    today.start = day;
+    today.seconds = 0;
+    today.xp = 0;
+    today.sessions = 0;
+  }
+  today.seconds += seconds;
+  today.xp += xp;
+  today.sessions += 1;
+  today.save();
+
+  const week = weekOf(at);
+  const id = weekId(user.id, week, user.season);
+  let thisWeek = WeekStat.load(id);
+  if (thisWeek == null) {
+    thisWeek = new WeekStat(id);
+    thisWeek.user = user.id;
+    thisWeek.start = week;
+    thisWeek.season = user.season;
+    thisWeek.seconds = 0;
+    thisWeek.xp = 0;
+    thisWeek.sessions = 0;
+  }
+  thisWeek.seconds += seconds;
+  thisWeek.xp += xp;
+  thisWeek.sessions += 1;
+  thisWeek.save();
+
+  const all = loadGlobal();
+  all.sessions += 1;
+  all.seconds = all.seconds.plus(event.params.duration);
+  all.save();
+}
+
+/** Follows every session and every change of health, with the exact XP. */
+export function handlePetFed(event: PetFed): void {
+  const user = User.load(event.params.owner);
+  if (user == null || user.xp.equals(event.params.newXp)) return;
   user.xp = event.params.newXp;
-  user.health = event.params.newHealth;
-  user.isActive = true;
-  user.lastUpdatedBlock = event.block.number;
-  user.lastUpdatedAt = event.block.timestamp;
-
-  // Sync the rest of the Pet struct (streak, totalFocusTime, etc.).
-  // syncFromContract will also overwrite xp/health with contract values,
-  // which are identical at this block — safe to do.
-  syncFromContract(user, event.address);
-  upsertDailyActivity(user, event.block.timestamp);
-
   user.save();
 }
 
-export function handleFocusSessionRecorded(event: FocusSessionRecordedEvent): void {
-  let user = getOrCreateUser(event.params.owner);
-  user.totalSessions = user.totalSessions.plus(BigInt.fromI32(1));
-  user.xp = user.xp.plus(event.params.xpEarned); // accumulate XP from this session
-  user.totalFocusTime = event.params.newTotalFocusTime;
-  user.streak = event.params.streak;
-  user.health = event.params.newHealth;
-  user.isActive = true;
-  user.lastUpdatedBlock = event.block.number;
-  user.lastUpdatedAt = event.block.timestamp;
-  upsertDailyActivity(user, event.block.timestamp);
-  user.save();
-}
-
-export function handleNamesUpdated(event: NamesUpdatedEvent): void {
-  let user = getOrCreateUser(event.params.owner);
-
+export function handleNames(event: NamesUpdated): void {
+  const user = loadUser(event.params.owner, timeOf(event));
   user.username = event.params.username;
-  user.usernameLower = toLower(event.params.username);
   user.petName = event.params.petName;
-  user.petNameLower = toLower(event.params.petName);
-  user.isActive = true;
-  user.lastUpdatedBlock = event.block.number;
-  user.lastUpdatedAt = event.block.timestamp;
-
   user.save();
 }
 
-export function handlePetMigrated(event: PetMigratedEvent): void {
-  let fromId = event.params.from.toHexString();
-  let fromUser = User.load(fromId);
-
-  // Nothing to migrate if we never indexed the source (shouldn't happen).
-  if (fromUser == null) return;
-
-  // Copy all state to the destination address.
-  let toUser = getOrCreateUser(event.params.to);
-  toUser.xp = fromUser.xp;
-  toUser.health = fromUser.health;
-  toUser.streak = fromUser.streak;
-  toUser.totalFocusTime = fromUser.totalFocusTime;
-  toUser.totalDonated = fromUser.totalDonated;
-  toUser.totalSessions = fromUser.totalSessions;
-  toUser.username = fromUser.username;
-  toUser.usernameLower = fromUser.usernameLower;
-  toUser.petName = fromUser.petName;
-  toUser.petNameLower = fromUser.petNameLower;
-  toUser.birthTime = fromUser.birthTime;
-  toUser.lastInteraction = fromUser.lastInteraction;
-  toUser.boostEndTime = fromUser.boostEndTime;
-  toUser.shieldCount = fromUser.shieldCount;
-  toUser.activeCosmetic = fromUser.activeCosmetic;
-  toUser.isActive = true;
-  toUser.lastUpdatedBlock = event.block.number;
-  toUser.lastUpdatedAt = event.block.timestamp;
-  toUser.save();
-
-  // Mark source as inactive and wipe live stats so it falls off the leaderboard.
-  fromUser.isActive = false;
-  fromUser.xp = BigInt.fromI32(0);
-  fromUser.health = BigInt.fromI32(0);
-  fromUser.streak = BigInt.fromI32(0);
-  fromUser.totalFocusTime = BigInt.fromI32(0);
-  fromUser.totalDonated = BigInt.fromI32(0);
-  fromUser.totalSessions = BigInt.fromI32(0);
-  fromUser.username = "";
-  fromUser.usernameLower = "";
-  fromUser.petName = "";
-  fromUser.petNameLower = "";
-  fromUser.boostEndTime = BigInt.fromI32(0);
-  fromUser.shieldCount = BigInt.fromI32(0);
-  fromUser.activeCosmetic = "";
-  fromUser.lastUpdatedBlock = event.block.number;
-  fromUser.lastUpdatedAt = event.block.timestamp;
-  fromUser.save();
-  // Note: totalUsers count is unchanged — the same user, different address.
-}
-
-export function handleUserDeleted(event: UserDeletedEvent): void {
-  let id = event.params.owner.toHexString();
-  let user = User.load(id);
-
-  // If somehow we never saw a PetBorn for this address, nothing to do.
-  if (user == null) return;
-
-  user.isActive = false;
-  user.xp = BigInt.fromI32(0);
-  user.health = BigInt.fromI32(0);
-  user.streak = BigInt.fromI32(0);
-  user.totalFocusTime = BigInt.fromI32(0);
-  user.totalDonated = BigInt.fromI32(0);
-  user.totalSessions = BigInt.fromI32(0);
+export function handleUserDeleted(event: UserDeleted): void {
+  const user = User.load(event.params.owner);
+  if (user == null || !user.active) return;
+  user.active = false;
+  // Deleted means deleted: their names go too.
   user.username = "";
-  user.usernameLower = "";
   user.petName = "";
-  user.petNameLower = "";
-  user.boostEndTime = BigInt.fromI32(0);
-  user.shieldCount = BigInt.fromI32(0);
-  user.activeCosmetic = "";
-  user.lastUpdatedBlock = event.block.number;
-  user.lastUpdatedAt = event.block.timestamp;
   user.save();
 
-  let stats = getOrCreateGlobalStats();
-  if (stats.totalUsers.gt(BigInt.fromI32(0))) {
-    stats.totalUsers = stats.totalUsers.minus(BigInt.fromI32(1));
-  }
-  stats.save();
+  const all = loadGlobal();
+  all.players -= 1;
+  all.save();
+}
+
+export function handlePetMigrated(event: PetMigrated): void {
+  const from = User.load(event.params.from);
+  if (from == null) return;
+  const at = timeOf(event);
+  const to = loadUser(event.params.to, at);
+  to.username = from.username;
+  to.petName = from.petName;
+  to.xp = from.xp;
+  to.focusTime = from.focusTime;
+  to.streak = from.streak;
+  to.bestStreak = from.bestStreak;
+  to.season = from.season;
+  to.sessions = from.sessions;
+  to.bornAt = from.bornAt;
+  to.lastSessionAt = from.lastSessionAt;
+  to.active = true;
+  to.previous = from.id;
+  to.save();
+
+  from.active = false;
+  from.username = "";
+  from.petName = "";
+  from.save();
+
+  // This week's result moves along, or the player would drop off the leaderboard.
+  const week = weekOf(at);
+  const old = WeekStat.load(weekId(from.id, week, from.season));
+  if (old == null) return;
+  const moved = new WeekStat(weekId(to.id, week, to.season));
+  moved.user = to.id;
+  moved.start = week;
+  moved.season = old.season;
+  moved.seconds = old.seconds;
+  moved.xp = old.xp;
+  moved.sessions = old.sessions;
+  moved.save();
+  old.xp = 0;
+  old.seconds = 0;
+  old.sessions = 0;
+  old.save();
+}
+
+export function handleSeasonStarted(event: SeasonStarted): void {
+  const all = loadGlobal();
+  all.season += 1;
+  all.seasonStart = event.params.at.toI32();
+  all.save();
+}
+
+/** The player's first action in a new season. Carries what the pet had before. */
+export function handlePetReset(event: PetReset): void {
+  const at = timeOf(event);
+  const user = loadUser(event.params.owner, at);
+  const result = new SeasonResult(user.id.concatI32(user.season));
+  result.user = user.id;
+  result.season = user.season;
+  result.xp = event.params.xp;
+  result.focusTime = event.params.focusTime;
+  result.bestStreak = event.params.bestStreak.toI32();
+  result.at = at;
+  result.save();
+
+  startOver(user, loadGlobal().season);
+  user.save();
 }

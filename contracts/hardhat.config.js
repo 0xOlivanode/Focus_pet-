@@ -8,15 +8,22 @@ module.exports = {
     settings: {
       optimizer: {
         enabled: true,
-        runs: 200,
+        runs: 20, // keeps FocusPet under the 24,576-byte limit; same as foundry.toml
       },
       viaIR: true,
+      evmVersion: "cancun",
     },
   },
   sourcify: {
     enabled: true,
   },
   networks: {
+    // A private copy of Celo for rehearsing an upgrade. Start it with:
+    //   anvil --fork-url https://forno.celo.org
+    fork: {
+      url: "http://127.0.0.1:8545",
+      timeout: 300000,
+    },
     alfajores: {
       url: "https://rpc.ankr.com/celo_alfajores",
       accounts: process.env.PRIVATE_KEY ? [process.env.PRIVATE_KEY] : [],
@@ -29,7 +36,7 @@ module.exports = {
     },
   },
   etherscan: {
-    apiKey: "REMOVED",
+    apiKey: process.env.CELOSCAN_API_KEY || "",
     customChains: [
       {
         network: "celo",

@@ -1,11 +1,12 @@
 import { createPublicClient, createWalletClient, custom, http, type EIP1193Provider } from "viem";
 import { CHAIN } from "@/config/contracts";
 
-const ALCHEMY_RPC = "https://celo-mainnet.g.alchemy.com/v2/REMOVED";
+/** Celo's own free public node. */
+const RPC_URL = "https://forno.celo.org";
 
 export const publicClient = createPublicClient({
   chain: CHAIN,
-  transport: http(ALCHEMY_RPC),
+  transport: http(RPC_URL),
 });
 
 export function walletClientFromProvider(provider: EIP1193Provider, account: `0x${string}`) {

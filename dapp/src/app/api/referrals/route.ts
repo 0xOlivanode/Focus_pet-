@@ -1,85 +1,36 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { isAddress } from "viem";
-import { rateLimit, rateLimitResponse } from "@/lib/rateLimit";
+import { NextResponse, type NextRequest } from "next/server";
+import { isAddress, zeroAddress } from "viem";
+import { clientIp, hashIp, isSameOrigin, NOT_CACHED, readBody } from "@/server/http";
+import { rateLimit, rateLimitResponse } from "@/server/rate-limit";
+import { supabaseAdmin } from "@/server/supabase";
 
-const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000" as const;
+const HOUR_MS = 60 * 60 * 1000;
+const PER_IP_PER_HOUR = 200;
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-);
-
-// GET /api/referrals?address=0x...
-// Returns the stored inviter for the given wallet address.
-// Used by the frontend before signing a claim — so the inviter is server-determined.
+/** GET /api/referrals?address=0x… Who invited this player, or the zero address. */
 export async function GET(req: NextRequest) {
   const address = req.nextUrl.searchParams.get("address");
-
-  if (!address || !isAddress(address)) {
-    return NextResponse.json({ inviter: ZERO_ADDRESS });
-  }
-
-  const { data, error } = await supabase
-    .from("referrals")
-    .select("inviter_address")
-    .eq("invitee_address", address.toLowerCase())
-    .maybeSingle();
-
-  if (error) {
-    console.error("[referrals GET]", error);
-    return NextResponse.json({ inviter: ZERO_ADDRESS });
-  }
-
-  return NextResponse.json({
-    inviter: (data?.inviter_address as `0x${string}`) || ZERO_ADDRESS,
-  });
+  if (!address || !isAddress(address)) return NextResponse.json({ inviter: zeroAddress });
+  const { data, error } = await supabaseAdmin().from("referrals").select("inviter_address").eq("invitee_address", address.toLowerCase()).maybeSingle();
+  if (error) console.error("[referrals]", error);
+  return NextResponse.json({ inviter: data?.inviter_address ?? zeroAddress }, { headers: NOT_CACHED });
 }
 
-// POST /api/referrals
-// Persists { invitee, inviter } to DB. First referral wins (ignoreDuplicates).
-// Called by ReferralTracker as soon as the wallet address is known.
+/** POST { invitee, inviter }. The first inviter counts. */
 export async function POST(req: NextRequest) {
-  let body: any;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
-  }
-
-  const { invitee, inviter } = body;
-
-  if (!invitee || !inviter || !isAddress(invitee) || !isAddress(inviter)) {
+  if (!isSameOrigin(req)) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
+  if (!rateLimit(`referral:${hashIp(clientIp(req))}`, PER_IP_PER_HOUR, HOUR_MS)) return rateLimitResponse();
+  const { invitee, inviter } = ((await readBody(req, 500)) ?? {}) as { invitee?: unknown; inviter?: unknown };
+  if (typeof invitee !== "string" || typeof inviter !== "string" || !isAddress(invitee) || !isAddress(inviter)) {
     return NextResponse.json({ error: "Invalid addresses" }, { status: 400 });
   }
+  const row = { invitee_address: invitee.toLowerCase(), inviter_address: inviter.toLowerCase() };
+  if (row.invitee_address === row.inviter_address) return NextResponse.json({ ok: true });
 
-  // Silently ignore self-referrals
-  if (invitee.toLowerCase() === inviter.toLowerCase()) {
-    return NextResponse.json({ ok: true });
+  const { error } = await supabaseAdmin().from("referrals").insert(row);
+  if (error && error.code !== "23505") { // 23505: they already have an inviter
+    console.error("[referrals]", error);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
-
-  if (!rateLimit(`referral:${invitee.toLowerCase()}`, 10, 60 * 60 * 1000)) {
-    return rateLimitResponse();
-  }
-
-  // Check if this invitee already has a referral (first referral wins)
-  const { data: existing } = await supabase
-    .from("referrals")
-    .select("invitee_address")
-    .eq("invitee_address", invitee.toLowerCase())
-    .maybeSingle();
-
-  if (existing) return NextResponse.json({ ok: true });
-
-  const { error } = await supabase.from("referrals").insert({
-    invitee_address: invitee.toLowerCase(),
-    inviter_address: inviter.toLowerCase(),
-  });
-
-  if (error) {
-    console.error("[referrals POST]", error);
-    return NextResponse.json({ error: "Server error", detail: error.message, code: error.code }, { status: 500 });
-  }
-
   return NextResponse.json({ ok: true });
 }

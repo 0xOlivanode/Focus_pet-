@@ -1,0 +1,17 @@
+# Used for tests only (`npm test`). Deploys and upgrades still go through Hardhat.
+[profile.default]
+src = "contracts"
+test = "test"
+libs = ["node_modules"]
+out = "cache/forge-out"
+cache_path = "cache/forge"
+solc = "0.8.34"
+optimizer = true
+optimizer_runs = 20
+via_ir = true
+evm_version = "cancun" # keep the same as hardhat.config.js
+ignored_warnings_from = ["node_modules"]
+remappings = [
+  "@openzeppelin/=node_modules/@openzeppelin/",
+  "forge-std/=node_modules/forge-std/src/",
+]

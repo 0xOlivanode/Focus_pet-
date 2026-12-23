@@ -1,89 +1,51 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+import { APP_URL } from "@/config/env";
+import { MAX_SESSION_SECONDS } from "@/lib/game/actions";
+import { clientIp, hashIp, isSameOrigin, readBody } from "@/server/http";
+import { subscriptionSchema } from "@/server/push";
+import { rateLimit, rateLimitResponse } from "@/server/rate-limit";
 
-const APP_URL = "https://app.focus-pet.xyz";
+const QSTASH = (process.env.QSTASH_URL ?? "https://qstash.upstash.io").replace(/\/$/, "");
+const scheduleSchema = z.object({ endsAt: z.number().int(), subscription: subscriptionSchema });
+const cancelSchema = z.object({ id: z.string().regex(/^[\w-]{8,200}$/) });
 
-function getSupabase() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  );
+const qstash = (path: string, init: RequestInit) =>
+  fetch(`${QSTASH}/v2/${path}`, { ...init, headers: { Authorization: `Bearer ${process.env.QSTASH_TOKEN}`, ...init.headers }, signal: AbortSignal.timeout(8_000) });
+
+function refuse(req: NextRequest): NextResponse | null {
+  if (!isSameOrigin(req)) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
+  if (!rateLimit(`remind:${hashIp(clientIp(req))}`, 300, 60 * 60 * 1000)) return rateLimitResponse();
+  return process.env.QSTASH_TOKEN ? null : NextResponse.json({ error: "Unavailable" }, { status: 503 });
 }
 
-/**
- * POST — called by the client when a focus session starts.
- * Schedules a QStash message to fire 60s before the session ends.
- */
+/** Sends this browser a notification when its session ends. Nothing about the player is stored. */
 export async function POST(req: NextRequest) {
-  try {
-    const { address, endTime } = await req.json();
-    if (!address || !endTime) {
-      return NextResponse.json({ error: "Missing fields" }, { status: 400 });
-    }
+  const refused = refuse(req);
+  if (refused) return refused;
+  const body = scheduleSchema.safeParse(await readBody(req, 4_000));
+  const delay = body.success ? Math.ceil((body.data.endsAt - Date.now()) / 1000) : 0;
+  if (!body.success || delay < 1 || delay > MAX_SESSION_SECONDS) return NextResponse.json({ error: "Invalid" }, { status: 400 });
 
-    const delayMs = endTime - 60_000 - Date.now();
-
-    // Store the reminder in Supabase (upsert so there's always just one per user)
-    await getSupabase()
-      .from("focus_reminders")
-      .upsert(
-        { address: address.toLowerCase(), end_time: endTime, cancelled: false },
-        { onConflict: "address" },
-      );
-
-    // Only schedule with QStash if there's actually a minute or more left
-    if (delayMs < 1000) {
-      return NextResponse.json({ ok: true, scheduled: false });
-    }
-
-    const qstashRes = await fetch(
-      `https://qstash.upstash.io/v2/publish/${APP_URL}/api/notifications/focus-fire`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${process.env.QSTASH_TOKEN}`,
-          "Content-Type": "application/json",
-          "Upstash-Delay": `${Math.floor(delayMs / 1000)}s`,
-          // Deduplicate by address — prevents double-firing if client retries
-          "Upstash-Deduplication-Id": `focus-${address.toLowerCase()}-${endTime}`,
-        },
-        body: JSON.stringify({ address: address.toLowerCase(), endTime }),
-      },
-    );
-
-    if (!qstashRes.ok) {
-      const err = await qstashRes.text();
-      console.error("QStash schedule error:", err);
-      // Non-fatal — SW fallback still works on Android/desktop
-      return NextResponse.json({ ok: true, scheduled: false });
-    }
-
-    return NextResponse.json({ ok: true, scheduled: true });
-  } catch (err) {
-    console.error("Schedule focus error:", err);
-    return NextResponse.json({ error: "Failed to schedule" }, { status: 500 });
+  const response = await qstash(`publish/${APP_URL}/api/notifications/focus-fire`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Upstash-Delay": `${delay}s`, "Upstash-Retries": "1" },
+    body: JSON.stringify({ subscription: body.data.subscription }),
+  }).catch(() => null);
+  if (!response?.ok) {
+    console.error("[remind]", response?.status);
+    return NextResponse.json({ error: "Unavailable" }, { status: 502 });
   }
+  const { messageId } = (await response.json()) as { messageId: string };
+  return NextResponse.json({ id: messageId });
 }
 
-/**
- * DELETE — called by the client when a session is paused or reset.
- * Marks the reminder as cancelled so focus-fire is a no-op.
- */
+/** The session was paused or ended early. */
 export async function DELETE(req: NextRequest) {
-  try {
-    const { address } = await req.json();
-    if (!address) {
-      return NextResponse.json({ error: "Missing address" }, { status: 400 });
-    }
-
-    await getSupabase()
-      .from("focus_reminders")
-      .update({ cancelled: true })
-      .eq("address", address.toLowerCase());
-
-    return NextResponse.json({ ok: true });
-  } catch (err) {
-    console.error("Cancel focus reminder error:", err);
-    return NextResponse.json({ error: "Failed to cancel" }, { status: 500 });
-  }
+  const refused = refuse(req);
+  if (refused) return refused;
+  const body = cancelSchema.safeParse(await readBody(req, 500));
+  if (!body.success) return NextResponse.json({ error: "Invalid" }, { status: 400 });
+  await qstash(`messages/${body.data.id}`, { method: "DELETE" }).catch(() => null); // already sent is fine too
+  return NextResponse.json({ ok: true });
 }

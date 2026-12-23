@@ -15,9 +15,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // ── Config ────────────────────────────────────────────────────────────────────
 
 const SUPABASE_URL = "https://ptsskvwmpmausggcecia.supabase.co";
-const SERVICE_ROLE_KEY =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  "REMOVED";
+const SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!SERVICE_ROLE_KEY) throw new Error("Set SUPABASE_SERVICE_ROLE_KEY");
 
 // CSV lives in dapp/users.csv; script lives in dapp/scripts/
 const CSV_PATH = path.resolve(__dirname, "../users.csv");

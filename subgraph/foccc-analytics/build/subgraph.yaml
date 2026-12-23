@@ -1,5 +1,7 @@
-specVersion: 0.0.5
-description: FocusPet — on-chain productivity game on Celo. Indexes pet state, leaderboard, and names.
+specVersion: 1.3.0
+description: FocusPet on Celo. Players, their days and weeks, and how each season ended.
+indexerHints:
+  prune: auto
 schema:
   file: schema.graphql
 dataSources:
@@ -12,26 +14,32 @@ dataSources:
       startBlock: 59965000
     mapping:
       kind: ethereum/events
-      apiVersion: 0.0.7
+      apiVersion: 0.0.9
       language: wasm/assemblyscript
       entities:
         - User
-        - GlobalStats
-        - DailyActivity
+        - DayStat
+        - WeekStat
+        - SeasonResult
+        - Global
       abis:
         - name: FocusPet
-          file: FocusPet/abis/FocusPet.json
+          file: FocusPet/FocusPet.json
       eventHandlers:
         - event: PetBorn(indexed address)
           handler: handlePetBorn
         - event: PetFed(indexed address,uint256,uint256)
           handler: handlePetFed
         - event: FocusSessionRecorded(indexed address,uint256,uint256,uint256,uint256,uint256)
-          handler: handleFocusSessionRecorded
+          handler: handleFocusSession
         - event: NamesUpdated(indexed address,string,string)
-          handler: handleNamesUpdated
+          handler: handleNames
         - event: UserDeleted(indexed address)
           handler: handleUserDeleted
         - event: PetMigrated(indexed address,indexed address)
           handler: handlePetMigrated
+        - event: SeasonStarted(uint256)
+          handler: handleSeasonStarted
+        - event: PetReset(indexed address,uint256,uint256,uint256)
+          handler: handlePetReset
       file: FocusPet/FocusPet.wasm

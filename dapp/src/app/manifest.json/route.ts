@@ -1,30 +1,24 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-export async function GET(request: NextRequest) {
-  const host = request.headers.get("host") ?? "";
-  const isAppSubdomain = host.startsWith("app.");
+export const dynamic = "force-static";
 
-  const manifest = {
+/** What the app looks like when it's installed on a phone. */
+export function GET() {
+  return NextResponse.json({
     name: "FocusPet",
     short_name: "FocusPet",
-    description: "Hatch dinosaurs, earn G$, and climb the leaderboard by staying focused.",
-    start_url: isAppSubdomain ? "/" : "/app",
+    description: "Put your phone down and watch your pet grow.",
+    id: "/app",
+    start_url: "/app",
     scope: "/",
     display: "standalone",
-    orientation: "portrait",
-    theme_color: "#6366f1",
-    background_color: "#0a0a0b",
+    theme_color: "#000000",
+    background_color: "#000000",
+    categories: ["productivity", "games", "education"],
     icons: [
-      { src: "/focus-egg.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
-      { src: "/focus-egg.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+      { src: "/icons/192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icons/512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icons/maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
-    categories: ["productivity", "games"],
-    screenshots: [
-      { src: "/api/og", sizes: "1200x630", type: "image/png" },
-    ],
-  };
-
-  return NextResponse.json(manifest, {
-    headers: { "Content-Type": "application/manifest+json" },
-  });
+  }, { headers: { "Content-Type": "application/manifest+json" } });
 }

@@ -1,48 +1,40 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
+import { isAddress } from "viem";
+import { clientIp, hashIp, isSameOrigin, readBody } from "@/server/http";
+import { subscriptionSchema } from "@/server/push";
+import { rateLimit, rateLimitResponse } from "@/server/rate-limit";
+import { supabaseAdmin } from "@/server/supabase";
 
-function getSupabase() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  );
+const bodySchema = z.object({ address: z.string().refine((a) => isAddress(a)).transform((a) => a.toLowerCase()), subscription: subscriptionSchema });
+
+async function read(req: NextRequest) {
+  if (!isSameOrigin(req)) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
+  if (!rateLimit(`push:${hashIp(clientIp(req))}`, 60, 60 * 60 * 1000)) return rateLimitResponse();
+  const body = bodySchema.safeParse(await readBody(req, 4_000));
+  return body.success ? body.data : NextResponse.json({ error: "Invalid" }, { status: 400 });
 }
 
+/** Streak reminders and the weekly recap go to this browser from now on. */
 export async function POST(req: NextRequest) {
-  try {
-    const { address, subscription } = await req.json();
-
-    if (!address || !subscription) {
-      return NextResponse.json({ error: "Missing fields" }, { status: 400 });
-    }
-
-    const { error } = await getSupabase().from("push_subscriptions").upsert(
-      { address: address.toLowerCase(), subscription },
-      { onConflict: "address" },
-    );
-
-    if (error) throw error;
-
-    return NextResponse.json({ ok: true });
-  } catch (err) {
-    console.error("Subscribe error:", err);
-    return NextResponse.json({ error: "Failed to subscribe" }, { status: 500 });
+  const body = await read(req);
+  if (body instanceof NextResponse) return body;
+  const { error } = await supabaseAdmin().from("push_subscriptions").upsert(body, { onConflict: "address" });
+  if (error) {
+    console.error("[subscribe]", error);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
+  return NextResponse.json({ ok: true });
 }
 
+/** Only the browser that subscribed knows its endpoint, so nobody else can switch it off. */
 export async function DELETE(req: NextRequest) {
-  try {
-    const { address } = await req.json();
-    if (!address) return NextResponse.json({ error: "Missing address" }, { status: 400 });
-
-    await getSupabase()
-      .from("push_subscriptions")
-      .delete()
-      .eq("address", address.toLowerCase());
-
-    return NextResponse.json({ ok: true });
-  } catch (err) {
-    console.error("Unsubscribe error:", err);
-    return NextResponse.json({ error: "Failed to unsubscribe" }, { status: 500 });
+  const body = await read(req);
+  if (body instanceof NextResponse) return body;
+  const { error } = await supabaseAdmin().from("push_subscriptions").delete().eq("address", body.address).eq("subscription->>endpoint", body.subscription.endpoint);
+  if (error) {
+    console.error("[unsubscribe]", error);
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
+  return NextResponse.json({ ok: true });
 }

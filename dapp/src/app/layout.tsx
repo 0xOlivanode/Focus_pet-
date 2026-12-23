@@ -1,112 +1,60 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, DM_Mono, Anton, Outfit } from "next/font/google";
+import { Anton, DM_Sans, Outfit } from "next/font/google";
+import { ReferralCapture } from "@/components/layout/ReferralCapture";
+import { APP_URL } from "@/config/env";
 import "./globals.css";
 
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
-  subsets: ["latin"],
-});
+const dmSans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"] });
+const anton = Anton({ variable: "--font-anton-face", subsets: ["latin"], weight: "400" });
+const outfit = Outfit({ variable: "--font-outfit-face", subsets: ["latin"] });
 
-const dmMono = DM_Mono({
-  variable: "--font-dm-mono",
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
-});
-
-const anton = Anton({
-  variable: "--font-anton",
-  subsets: ["latin"],
-  weight: "400",
-});
-
-const outfit = Outfit({
-  variable: "--font-outfit",
-  subsets: ["latin"],
-});
+const SITE_URL = "https://focus-pet.xyz";
+const TITLE = "FocusPet | Focus, and watch it grow";
+const DESCRIPTION = "A focus timer with a pet that grows every time you finish a session. Hatch an egg, keep your streak and climb the leaderboard.";
 
 export const viewport: Viewport = {
-  themeColor: "#6366f1",
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://focus-pet.xyz"),
+  metadataBase: new URL(SITE_URL),
+  title: { default: TITLE, template: "%s | FocusPet" },
+  description: DESCRIPTION,
   manifest: "/manifest.json",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "FocusPet",
-  },
-  title: "FocusPet | Your Gamified Deep Work Companion",
-  description:
-    "Transform your focus into a pet! Hatch dinosaurs, earn G$, and climb the leaderboard by staying away from distractions.",
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "FocusPet" },
+  icons: { icon: "/icon.png", apple: "/icons/apple.png" },
   openGraph: {
-    title: "FocusPet | Your Gamified Deep Work Companion",
-    description:
-      "Hatch dinosaurs, earn G$, and climb the leaderboard by staying focused.",
-    images: [
-      {
-        url: "/api/og",
-        width: 1200,
-        height: 630,
-        alt: "FocusPet - Gamified Deep Work",
-      },
-    ],
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [{ url: "/api/og", width: 1200, height: 630, alt: "FocusPet" }],
     type: "website",
-    url: "https://focus-pet.xyz",
+    url: SITE_URL,
     siteName: "FocusPet",
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "FocusPet | Your Gamified Deep Work Companion",
-    description:
-      "Hatch dinosaurs, earn G$, and climb the leaderboard by staying focused.",
-    images: ["https://focus-pet.xyz/api/og"],
-    creator: "@FocusPet",
-  },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/api/og"], creator: "@FocusPet" },
   other: {
+    "talentapp:project_verification": "858dc14ac0b79bd7e4c08daf20d423ad06a7b12bf81ec6d1c71d98f4187f74f27684f57b35ba49e566b83f0123302c20e02b1fc3ecd0291277535a34cc8bf4d8",
     "fc:frame": "vNext",
-    "fc:frame:image": "https://focus-pet.xyz/api/og",
+    "fc:frame:image": `${SITE_URL}/api/og`,
     "fc:frame:image:aspect_ratio": "1.91:1",
-    "fc:frame:button:1": "🥚 Start Focusing",
+    "fc:frame:button:1": "🥚 Start focusing",
     "fc:frame:button:1:action": "link",
-    "fc:frame:button:1:target": "https://app.focus-pet.xyz",
+    "fc:frame:button:1:target": `${APP_URL}/app`,
     "fc:frame:button:2": "🏆 Leaderboard",
     "fc:frame:button:2:action": "link",
-    "fc:frame:button:2:target": "https://app.focus-pet.xyz/leaderboard",
+    "fc:frame:button:2:target": `${APP_URL}/app/leaderboard`,
   },
 };
 
-import { Providers } from "./providers";
-import { Suspense } from "react";
-import { ReferralTracker } from "@/components/ReferralTracker";
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
-      <head>
-        <meta
-          name="talentapp:project_verification"
-          content="858dc14ac0b79bd7e4c08daf20d423ad06a7b12bf81ec6d1c71d98f4187f74f27684f57b35ba49e566b83f0123302c20e02b1fc3ecd0291277535a34cc8bf4d8"
-        ></meta>
-      </head>
-      <body
-        className={`${dmSans.variable} ${dmMono.variable} ${anton.variable} ${outfit.variable} antialiased overflow-x-hidden`}
-      >
-        <Providers>
-          <Suspense fallback={null}>
-            <ReferralTracker />
-          </Suspense>
-          {children}
-        </Providers>
+    <html lang="en" className={`${dmSans.variable} ${anton.variable} ${outfit.variable}`}>
+      <body className="antialiased">
+        <ReferralCapture />
+        {children}
       </body>
     </html>
   );

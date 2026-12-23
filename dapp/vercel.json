@@ -1,8 +1,6 @@
 {
   "crons": [
-    {
-      "path": "/api/notifications/weekly",
-      "schedule": "0 9 * * 1"
-    }
+    { "path": "/api/notifications/streak", "schedule": "0 18 * * *" },
+    { "path": "/api/notifications/weekly", "schedule": "0 9 * * 1" }
   ]
 }

@@ -1,14 +1,19 @@
 {
   "name": "foccc-analytics",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "license": "MIT",
   "scripts": {
     "codegen": "graph codegen",
-    "build": "graph build",
-    "deploy:goldsky": "goldsky subgraph deploy focuspet/1.0.0 --path ."
+    "build": "graph codegen && graph build",
+    "test": "graph test",
+    "deploy": "goldsky subgraph deploy focuspet/2.0.0 --path .",
+    "promote": "goldsky subgraph tag create focuspet/2.0.0 --tag prod"
   },
   "dependencies": {
-    "@graphprotocol/graph-cli": "0.68.5",
-    "@graphprotocol/graph-ts": "0.32.0"
+    "@graphprotocol/graph-cli": "0.98.1",
+    "@graphprotocol/graph-ts": "0.38.2"
+  },
+  "devDependencies": {
+    "matchstick-as": "^0.6.0"
   }
 }

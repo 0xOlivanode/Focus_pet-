@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { encodeFunctionData, formatUnits } from "viem";
-import { walletClientFromProvider } from "@/lib/chain";
+import { publicClient, walletClientFromProvider } from "@/lib/chain";
 import {
   FOCUSPET_ADDRESS, FOCUSPET_ABI,
   USDT_ADDRESS, GDOLLAR_ADDRESS, ERC20_ABI,
@@ -13,7 +13,7 @@ type TxStatus = "pending" | "success" | "skipped" | "error" | "idle";
 interface Step {
   label: string;
   status: TxStatus;
-  hash?: string;
+  hash?: `0x${string}`;
   error?: string;
 }
 
@@ -48,55 +48,45 @@ export function ExecuteStep({ address, miniPayAddress, usdtBalance, gBalance, pe
     setSteps(prev => prev.map((s, idx) => idx === i ? { ...s, ...update } : s));
   }
 
+  /** What each step sends, in the order of `steps`. */
+  const calls = [
+    // Moving a pet copies its names and every item it owns, so it needs plenty of gas.
+    { to: FOCUSPET_ADDRESS, data: encodeFunctionData({ abi: FOCUSPET_ABI, functionName: "migratePet", args: [miniPayAddress] }), gas: BigInt(900_000) },
+    { to: USDT_ADDRESS, data: encodeFunctionData({ abi: ERC20_ABI, functionName: "transfer", args: [miniPayAddress, usdtBalance] }), gas: BigInt(150_000) },
+    { to: GDOLLAR_ADDRESS, data: encodeFunctionData({ abi: ERC20_ABI, functionName: "transfer", args: [miniPayAddress, gBalance] }), gas: BigInt(400_000) },
+  ];
+
+  /** True once the network has confirmed it, false if it was rejected there. */
+  async function isConfirmed(hash: `0x${string}`): Promise<boolean> {
+    const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 90_000 });
+    return receipt.status === "success";
+  }
+
   async function run() {
     setRunning(true);
-    const provider = await getProvider();
-    const wc = walletClientFromProvider(provider, address);
-
-    // Step 0: migrate pet
-    if (pet.hasPet) {
-      setStep(0, { status: "pending" });
-      try {
-        const data = encodeFunctionData({ abi: FOCUSPET_ABI, functionName: "migratePet", args: [miniPayAddress] });
-        const hash = await wc.sendTransaction({ to: FOCUSPET_ADDRESS, data, gas: BigInt(300_000) });
-        setStep(0, { status: "success", hash });
-      } catch (e: any) {
-        setStep(0, { status: "error", error: e?.shortMessage ?? e?.message ?? "Failed" });
-        setRunning(false);
-        return;
+    let current = 0;
+    try {
+      const wc = walletClientFromProvider(await getProvider(), address);
+      for (; current < calls.length; current++) {
+        const { status, hash: sent } = steps[current];
+        if (status === "success" || status === "skipped") continue;
+        setStep(current, { status: "pending", error: undefined });
+        // Sent on an earlier try, but we never heard back? Ask again before sending twice.
+        if (sent && await isConfirmed(sent)) {
+          setStep(current, { status: "success" });
+          continue;
+        }
+        const hash = await wc.sendTransaction(calls[current]);
+        setStep(current, { hash });
+        if (!(await isConfirmed(hash))) throw new Error("The network rejected this step. Nothing was moved.");
+        setStep(current, { status: "success" });
       }
+      setDone(true);
+    } catch (e: any) {
+      setStep(current, { status: "error", error: e?.shortMessage ?? e?.message ?? "Failed" });
+    } finally {
+      setRunning(false);
     }
-
-    // Step 1: transfer USDT
-    if (usdtBalance > BigInt(0)) {
-      setStep(1, { status: "pending" });
-      try {
-        const data = encodeFunctionData({ abi: ERC20_ABI, functionName: "transfer", args: [miniPayAddress, usdtBalance] });
-        const hash = await wc.sendTransaction({ to: USDT_ADDRESS, data, gas: BigInt(100_000) });
-        setStep(1, { status: "success", hash });
-      } catch (e: any) {
-        setStep(1, { status: "error", error: e?.shortMessage ?? e?.message ?? "Failed" });
-        setRunning(false);
-        return;
-      }
-    }
-
-    // Step 2: transfer G$
-    if (gBalance > BigInt(0)) {
-      setStep(2, { status: "pending" });
-      try {
-        const data = encodeFunctionData({ abi: ERC20_ABI, functionName: "transfer", args: [miniPayAddress, gBalance] });
-        const hash = await wc.sendTransaction({ to: GDOLLAR_ADDRESS, data, gas: BigInt(100_000) });
-        setStep(2, { status: "success", hash });
-      } catch (e: any) {
-        setStep(2, { status: "error", error: e?.shortMessage ?? e?.message ?? "Failed" });
-        setRunning(false);
-        return;
-      }
-    }
-
-    setRunning(false);
-    setDone(true);
   }
 
   function statusIcon(s: TxStatus) {

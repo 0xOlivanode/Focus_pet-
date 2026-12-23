@@ -1,0 +1,602 @@
+[
+ {
+  "address": "0x75c93bbd8eb7854adf2e4e2c96d4f0bd609ded8b",
+  "username": "diligaf",
+  "petName": "Tony",
+  "points": 19556480
+ },
+ {
+  "address": "0xde2e44935c581ad6e05e645113896b9ae6d6fb13",
+  "username": "egan",
+  "petName": "creed",
+  "points": 17042644
+ },
+ {
+  "address": "0xd3da76809049947380eaffc64c3fd1b64f756ded",
+  "username": "papadt",
+  "petName": "DT",
+  "points": 14360060
+ },
+ {
+  "address": "0xce0ac3d8718e93a8f8da92c50ee998054e10f053",
+  "username": "salakii",
+  "petName": "Oona",
+  "points": 13384952
+ },
+ {
+  "address": "0x189c6cd820f697eb8767cd9672ed6d7f172585ca",
+  "username": "milfhunter",
+  "petName": "Ragnar",
+  "points": 12031080
+ },
+ {
+  "address": "0x8469e644a5d73d49cc430b7ffbdd28c52db46017",
+  "username": "gabby",
+  "petName": "Gabriel",
+  "points": 3858920
+ },
+ {
+  "address": "0x13f6420849db18d8608bc34420c1fe3db4a2cba5",
+  "username": "ruthie",
+  "petName": "Ashanti",
+  "points": 2935772
+ },
+ {
+  "address": "0x2fafe199cfc0c0c45571b2cfe1fa03a0a28f58b5",
+  "username": "dragon",
+  "petName": "dragon",
+  "points": 2762712
+ },
+ {
+  "address": "0x95739c851b97f0b3e501635746ef407191b67fec",
+  "username": "denji",
+  "petName": "Pochita",
+  "points": 2722248
+ },
+ {
+  "address": "0x25ebabfce84fd565509ebe7861b50addef7ba455",
+  "username": "sky",
+  "petName": "Battosai",
+  "points": 2651302
+ },
+ {
+  "address": "0xc30883ac75eeb4509039243eb4a8a4a3feb8c3ca",
+  "username": "joshdnft",
+  "petName": "Rebel",
+  "points": 2177238
+ },
+ {
+  "address": "0xea51561f8599e630ec55dbc70dbad0fe4bc56809",
+  "username": "chizita",
+  "petName": "Babbyegg",
+  "points": 2177152
+ },
+ {
+  "address": "0x0887fda8e5d76f9d000b0f9c3dbb4620472bf5e9",
+  "username": "jay_mbasty",
+  "petName": "Pearl ",
+  "points": 2046536
+ },
+ {
+  "address": "0x3cabb57272f797df6d685a91e07a33d364bc6905",
+  "username": "zazz",
+  "petName": "Mowgli",
+  "points": 1393076
+ },
+ {
+  "address": "0xa479b8c6030cbb01f8e9f6acb2ad2c757c81894d",
+  "username": "noone",
+  "petName": "lito Egg",
+  "points": 1342184
+ },
+ {
+  "address": "0xf7fcb8cf80d4d3444681266b35190ceee835c58e",
+  "username": "msat",
+  "petName": "Fadee",
+  "points": 1325296
+ },
+ {
+  "address": "0x198d5ed11d859e4bc3a95221ca7f86e653893f91",
+  "username": "shadow",
+  "petName": "Shadow ",
+  "points": 1324080
+ },
+ {
+  "address": "0x5ffb3700a605f8121f84d88232759f058f6d8b16",
+  "username": "levi",
+  "petName": "Yuta",
+  "points": 1314896
+ },
+ {
+  "address": "0xe6a330498f4f2b155c97e51db37a970852b8448a",
+  "username": "abdul",
+  "petName": "Colonel",
+  "points": 1225684
+ },
+ {
+  "address": "0x14a95467ef7d59c90e4d3b3304124400f1e776ff",
+  "username": "cokernoic",
+  "petName": "Cokers ",
+  "points": 1115456
+ },
+ {
+  "address": "0xc0a8c1137aab0e9d085ab2770c7740aa5cfe3a06",
+  "username": "whixx",
+  "petName": "toothless",
+  "points": 1095349
+ },
+ {
+  "address": "0x15a1b25f86fea9bef61aad668943c7529ac495be",
+  "username": "bahdguy",
+  "petName": "Bahdguy",
+  "points": 1022077
+ },
+ {
+  "address": "0xc3c0f051dd67e324e6f84dbaa35c6e786299fe10",
+  "username": "raymond",
+  "petName": "Chicken ",
+  "points": 922200
+ },
+ {
+  "address": "0xff656300890432cdbfbb3b71c2f0f2c33b18aa20",
+  "username": "saintxidg",
+  "petName": "Intercourseguy",
+  "points": 909944
+ },
+ {
+  "address": "0x4811803f386206df587b78a64cb24087ffe4a8d9",
+  "username": "assadiq",
+  "petName": "Assadiq ",
+  "points": 880728
+ },
+ {
+  "address": "0x232fcb42383a4c9d8f7ebfd32f47ba91c9aa6e5e",
+  "username": "game",
+  "petName": "Minnie",
+  "points": 827300
+ },
+ {
+  "address": "0x841542404f54ed377905a1277617fe862a985ec9",
+  "username": "blackbutler",
+  "petName": "Sung jinwoo",
+  "points": 724400
+ },
+ {
+  "address": "0xa4228aca2c1e0b5fa167d2b47d51fc3d0f686ed2",
+  "username": "moses",
+  "petName": "Jimmy ",
+  "points": 692354
+ },
+ {
+  "address": "0x66fc48445fe5dd7533301b7571022be098b096b5",
+  "username": "nelson",
+  "petName": "Itadori",
+  "points": 669472
+ },
+ {
+  "address": "0x63c59654e7113aca72efc89da8c559278f5bb8e4",
+  "username": "eggroll",
+  "petName": "Unnamed Egg",
+  "points": 627080
+ },
+ {
+  "address": "0x780f8c38c1d52ced57bc35a077d9db9f68d6017a",
+  "username": "courage",
+  "petName": "Courage ",
+  "points": 511480
+ },
+ {
+  "address": "0x3f59563ccd0b924ceb9501455e4c5042fd7d7981",
+  "username": "jennifer",
+  "petName": "Moon",
+  "points": 487392
+ },
+ {
+  "address": "0xd2934b40537956e7e807f34e91df2870007df3ed",
+  "username": "solex",
+  "petName": "Roxie",
+  "points": 410326
+ },
+ {
+  "address": "0x788e54f82a3de12ca9963c573d6d35a5a303531f",
+  "username": "magikkwrld",
+  "petName": "Magikkwrld",
+  "points": 384160
+ },
+ {
+  "address": "0xbe8e593b212814e080c2f750ebca8d8b5c9afaa6",
+  "username": "starlord",
+  "petName": "Shadow",
+  "points": 378348
+ },
+ {
+  "address": "0x0a26e6f211233d0f60c5571f63d0ea9e6a6b623c",
+  "username": "xeomax",
+  "petName": "Leo max",
+  "points": 360726
+ },
+ {
+  "address": "0x402f9fcc8c84289c31b7918233c215ca01c119cc",
+  "username": "gompang",
+  "petName": "Lolo",
+  "points": 358592
+ },
+ {
+  "address": "0xe0c13719c817c2001eae1335b93b9a120f415198",
+  "username": "shylock",
+  "petName": "Shy",
+  "points": 356112
+ },
+ {
+  "address": "0xe08a0b1159cb2df222a88e9ef9cf100980faaf80",
+  "username": "momo",
+  "petName": "Yoda",
+  "points": 302680
+ },
+ {
+  "address": "0x141e22b83c28ea8694c1f3ee4622c81ea08f155b",
+  "username": "okibe",
+  "petName": "Immortal",
+  "points": 294205
+ },
+ {
+  "address": "0x0c7a134ed7cdff4e12a0c1b4c4fd536ee49166ce",
+  "username": "sammydice",
+  "petName": "Dax",
+  "points": 215000
+ },
+ {
+  "address": "0x9074d90e531da664f573aa49cb91cfdd3c627af4",
+  "username": "mubitech",
+  "petName": "Al khalid",
+  "points": 196947
+ },
+ {
+  "address": "0x81c96721c5813292f2df8d934accdd81b20c66a6",
+  "username": "jato",
+  "petName": "Thaddy",
+  "points": 196179
+ },
+ {
+  "address": "0xe4fc9de988101c94c801036e6fbf4b77fa94f4ad",
+  "username": "ozegya",
+  "petName": "ozegya",
+  "points": 184510
+ },
+ {
+  "address": "0xbe47064a2d6af6226ffde175e7a6afa1807bc77a",
+  "username": "zyrox",
+  "petName": "Baby Zyrox ",
+  "points": 155392
+ },
+ {
+  "address": "0x1e422856a7a3bf65019344a9a9bb1c710a6fce91",
+  "username": "ehi",
+  "petName": "Jiona",
+  "points": 134114
+ },
+ {
+  "address": "0x955dc04d21abec91a92a0fb476fb0d31729db9ba",
+  "username": "peach",
+  "petName": "Ella",
+  "points": 127130
+ },
+ {
+  "address": "0xa206b28015f33a7323bd0401b6e7b3e86b14de2a",
+  "username": "turaki",
+  "petName": "Coldstone",
+  "points": 102522
+ },
+ {
+  "address": "0x0c5c37336074094af905b5c4fb4177917fe0045d",
+  "username": "ace",
+  "petName": "Gojo",
+  "points": 100333
+ },
+ {
+  "address": "0x14c418bf52fbd283a5c1d5aa1865ac8d21a72983",
+  "username": "charity",
+  "petName": "Felix ",
+  "points": 90114
+ },
+ {
+  "address": "0x38d924bf70977a2d6595260385a587d7bb377fd2",
+  "username": "jibson",
+  "petName": "Pressure",
+  "points": 80024
+ },
+ {
+  "address": "0x7b2c4077f8d454a4866b799140b6840df43b49e3",
+  "username": "kofi",
+  "petName": "spyder",
+  "points": 74381
+ },
+ {
+  "address": "0xd8f0f5b3bf164c9385c33cfcb4d8662f3905c891",
+  "username": "longji",
+  "petName": "Long",
+  "points": 72464
+ },
+ {
+  "address": "0x5ee850773879045477b29671411fde1cac44a7cb",
+  "username": "xalee",
+  "petName": "Xalee ",
+  "points": 63280
+ },
+ {
+  "address": "0xef67139c9eddd5612c761774db05ee0135e4a441",
+  "username": "",
+  "petName": "",
+  "points": 58908
+ },
+ {
+  "address": "0x175a26f98b3dc1874c372e7e1db0f4b285847ffc",
+  "username": "aizen",
+  "petName": "Lycan",
+  "points": 54627
+ },
+ {
+  "address": "0x50b6d1857beeaabf50a135a66776339198a40d5e",
+  "username": "khalifa",
+  "petName": "JIK",
+  "points": 48656
+ },
+ {
+  "address": "0xe1651a2fb4d23da0bac08d845ea19d65e076505c",
+  "username": "bekky",
+  "petName": "Nova",
+  "points": 39203
+ },
+ {
+  "address": "0xcb6f72152db12546b21ef0dd5f614ca532531838",
+  "username": "ollyx",
+  "petName": "Soso",
+  "points": 38701
+ },
+ {
+  "address": "0x28833479963a8b11ec440c4183bdaeeea0e0452c",
+  "username": "ephifx",
+  "petName": "Ephi",
+  "points": 38388
+ },
+ {
+  "address": "0x1a814c58c173a452a16433b111787824373bec5d",
+  "username": "iifeoluwa",
+  "petName": "Ifeoluwa's Egg",
+  "points": 38225
+ },
+ {
+  "address": "0xf3dd7c3738f06865e96fb3fd0cf66aa863b34c82",
+  "username": "nightshade",
+  "petName": "Wild phoenix",
+  "points": 36042
+ },
+ {
+  "address": "0xe8f1dfd98f0a5830f1f4fd7df68d9991056f9132",
+  "username": "3lla",
+  "petName": "Pixel ",
+  "points": 31276
+ },
+ {
+  "address": "0x9e207c1ddc3d1567cf3e382d797ea819040ea6f1",
+  "username": "oly",
+  "petName": "Uno",
+  "points": 27281
+ },
+ {
+  "address": "0xfb8dc5460bec977dc7ac7da2b58180a272911f44",
+  "username": "bluey",
+  "petName": "Necro",
+  "points": 26721
+ },
+ {
+  "address": "0x28cd2e36ada4adf70a751cfb9d8821dcc30c19fe",
+  "username": "blaise",
+  "petName": "Asha",
+  "points": 25924
+ },
+ {
+  "address": "0xd52e342db03967af8731504def2c84ac5f29c17b",
+  "username": "abbie123",
+  "petName": "Jack",
+  "points": 25771
+ },
+ {
+  "address": "0x0a2b09dabeedd74d662165ad2e4b2f353f2203f2",
+  "username": "legend",
+  "petName": "Kitty ",
+  "points": 23496
+ },
+ {
+  "address": "0x5ce83dfaed20a2aae63111e38060f670c63c5b0d",
+  "username": "iykemanvk",
+  "petName": "Not",
+  "points": 22960
+ },
+ {
+  "address": "0xefe608c502c53ec704265eb782e81d1f60ec9ee9",
+  "username": "kingjoseph",
+  "petName": "Rex",
+  "points": 22312
+ },
+ {
+  "address": "0x8b204fcd4969d839cc51c893c2c9e7bf4f729a40",
+  "username": "olums",
+  "petName": "Choso",
+  "points": 21676
+ },
+ {
+  "address": "0x6a6294d8d11c0c03f77324a093761c98b6d5c8e2",
+  "username": "themastermind",
+  "petName": "My Pawn",
+  "points": 14501
+ },
+ {
+  "address": "0x1ed04b4807ab6a6631e2adfc717fee4f2e94eb90",
+  "username": "brig",
+  "petName": "Pookkie",
+  "points": 13872
+ },
+ {
+  "address": "0xac3f293cbb24a0dcecc5363dfcb98e9c59edbcee",
+  "username": "alamin",
+  "petName": "Goma",
+  "points": 11006
+ },
+ {
+  "address": "0x37a94e3334397860e26592f311a2fc8bbe28890d",
+  "username": "kauna",
+  "petName": "Girl ",
+  "points": 9041
+ },
+ {
+  "address": "0x8fbf13a03e0abad610c81a54ec90c350dfb120e2",
+  "username": "sule",
+  "petName": "Bby",
+  "points": 9041
+ },
+ {
+  "address": "0x413dc36d4471a4db59d5f47abb1ed29739cd3c12",
+  "username": "precious",
+  "petName": "Mave",
+  "points": 8840
+ },
+ {
+  "address": "0xbd4847778ca2ba8c092a531f11e952c49d957eb1",
+  "username": "kkc",
+  "petName": "Kkc",
+  "points": 6082
+ },
+ {
+  "address": "0x2225a3aba4edf1ebd6012d726f2b57e2c71fd044",
+  "username": "aungko",
+  "petName": "Sub Egg",
+  "points": 6020
+ },
+ {
+  "address": "0xd327d9c06b65d7a99063fc9591376f27a58fcc4a",
+  "username": "ycee",
+  "petName": "Chisom",
+  "points": 6000
+ },
+ {
+  "address": "0x099e5dfbc1016e9dcbd7fd2884684244e6143b9b",
+  "username": "emrys",
+  "petName": "Asta",
+  "points": 5384
+ },
+ {
+  "address": "0x5af85c4b7a943a8eabfb4eee3b85b549b6bb97b1",
+  "username": "ghost",
+  "petName": "Rune",
+  "points": 3646
+ },
+ {
+  "address": "0x587c22d0b759f35ed17f0cce9d18b61f44e04683",
+  "username": "nifemi",
+  "petName": "Maki",
+  "points": 2416
+ },
+ {
+  "address": "0xc7b4d67ed62be213ec9b2d76b13d088e06c0dff8",
+  "username": "fredrick",
+  "petName": "Bo",
+  "points": 2360
+ },
+ {
+  "address": "0x6d11182eb7f0eaa11b90128561e7464fdabe8fa7",
+  "username": "shaggy",
+  "petName": "Softyy",
+  "points": 2201
+ },
+ {
+  "address": "0xd56279982a6363ad04d8df8965f4702554ad0553",
+  "username": "cappy",
+  "petName": "Unnamed Egg",
+  "points": 2201
+ },
+ {
+  "address": "0x1829890024f5920cc087fa483b981f90359d7157",
+  "username": "ozy",
+  "petName": "001",
+  "points": 2201
+ },
+ {
+  "address": "0xb512d082055173928a0e54a4ddaeb39edc06ad8b",
+  "username": "ezebest",
+  "petName": "best",
+  "points": 2201
+ },
+ {
+  "address": "0x9f444b3b4911566dd3ae10e5e22f2e7eabef007a",
+  "username": "saint_brisa",
+  "petName": "brisa",
+  "points": 2201
+ },
+ {
+  "address": "0x1e2c9c31ee26c373a8fef663847f52636dd37cef",
+  "username": "camilosaka",
+  "petName": "nerdos.fun",
+  "points": 1121
+ },
+ {
+  "address": "0x0cb3bef19976fc0a771d8580d34c30a7450b285e",
+  "username": "hannatu",
+  "petName": "Hannatu's egg",
+  "points": 1121
+ },
+ {
+  "address": "0x8c7fc2e954be9791d4961967e7ddcc9af22893df",
+  "username": "james",
+  "petName": "James' egg",
+  "points": 1121
+ },
+ {
+  "address": "0x2f5b687a47183f149c56c42b1ea860085c2e3122",
+  "username": "nehemiah",
+  "petName": "Einstein",
+  "points": 761
+ },
+ {
+  "address": "0x6edbfb0ea84d0eb820071932eaebb19a8686e409",
+  "username": "somehero",
+  "petName": "Unnamed Egg",
+  "points": 761
+ },
+ {
+  "address": "0xfaee3690a0573fe56f8b560724edf9a0b8f2c422",
+  "username": "precious001",
+  "petName": " Egg",
+  "points": 761
+ },
+ {
+  "address": "0xb2914810724fe2fb871960eb200dea427854b1c7",
+  "username": "mrmoney",
+  "petName": "vecna",
+  "points": 560
+ },
+ {
+  "address": "0x7c6c200a8e1be835990b215f2abb1f0d4fb1aa72",
+  "username": "agun24",
+  "petName": "Borosgor",
+  "points": 402
+ },
+ {
+  "address": "0xca9c0880a619e198ea7c709dc0a903bbb2135fd5",
+  "username": "queenvee",
+  "petName": "Angie",
+  "points": 201
+ },
+ {
+  "address": "0xe136cec6e5a54f5499c2c38f099191e167d7a77e",
+  "username": "saka_builds",
+  "petName": "Phenom",
+  "points": 201
+ },
+ {
+  "address": "0xf07be5271d0309a51afb79670b72e9b870ea4d7a",
+  "username": "dallah",
+  "petName": "Lêgênd",
+  "points": 201
+ }
+]

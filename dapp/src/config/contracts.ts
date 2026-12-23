@@ -1,4 +1,11 @@
-export const CONTRACT_ADDRESS =
-  "0x077AC6fAaE04B64b1CF8586F95D890491Bed04E7" as const;
+import { toDataSuffix } from "@celo/attribution-tags";
+import type { Address, Hex } from "viem";
 
-export const DEPLOYMENT_BLOCK = BigInt("59965000");
+export const CONTRACT_ADDRESS: Address = "0x077AC6fAaE04B64b1CF8586F95D890491Bed04E7";
+export const USDT_ADDRESS: Address = "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e";
+/** GoodDollar on Celo. A Superfluid token, so it supports EIP-2612 permits. */
+export const GDOLLAR_ADDRESS: Address = "0x62B8B11039FcfE5aB0C56E502b1C372A3d2a9c7A";
+/** Lets a transaction pay its network fee in USDT (CIP-64). It counts in 18 decimals. */
+export const USDT_FEE_CURRENCY: Address = "0x0e2a3e05bc9a16f5292a6170456a710cb89c6f72";
+/** Added to the end of every transaction, so Celo can credit FocusPet for it. */
+export const ATTRIBUTION_SUFFIX: Hex = toDataSuffix("celo_r95pts8c");
