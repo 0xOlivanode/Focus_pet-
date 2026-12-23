@@ -2,38 +2,34 @@
 
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Cloud, CloudLightning, CloudRain, Flame, Heart, Pencil, Shield, Shirt, Snowflake, Wind, Zap } from "lucide-react";
-import { PetFigure, type Mood } from "@/components/pet/PetFigure";
+import { Cloud, CloudLightning, CloudRain, Flame, Heart, Moon, Pencil, Shield, Shirt, Snowflake, Wind, Zap } from "lucide-react";
+import { PetFigure } from "@/components/pet/PetFigure";
 import { PetScene } from "@/components/pet/PetScene";
 import { Meter } from "@/components/ui/Meter";
 import { Pill } from "@/components/ui/Pill";
 import { useNow } from "@/hooks/useNow";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
-import { hasBoost, hasOwnName, healthNow, isCalm, isNight, petLabel, streakNow, weatherFor, type Pet, type Weather } from "@/lib/game/pet";
+import { hasBoost, hasOwnName, healthNow, isCalm, isNight, LOW_HEALTH, moodFor, petLabel, streakNow, weatherFor, type Pet, type Weather } from "@/lib/game/pet";
 import type { Look } from "@/lib/game/shop";
 import { growthFor } from "@/lib/game/stages";
 import { play } from "@/lib/sound";
 
-const LOW_HEALTH = 30;
 const THOUGHTS = {
   awake: ["One more session?", "I could do this all day.", "Phone down. Eyes up.", "We're getting stronger.", "Pick one thing. Start.", "Good to see you."],
   tired: ["Running low here…", "A session would help.", "I missed you."],
-  asleep: ["…"],
+  asleep: ["…", "One ember left.", "Still in here."],
+  frozen: ["Brrr.", "See you when it melts.", "Safe in here. Go live a little."],
 } as const;
 
-/** Bad weather gets a name. Nice weather, and the snow of a frozen pet, explain themselves. */
+/** Bad weather gets a name. Nice weather explains itself, and frozen pets have a countdown. */
 const FORECAST: Partial<Record<Weather, { icon: ReactNode; name: string }>> = {
   cloudy: { icon: <Cloud size={14} className="text-slate-300" />, name: "Cloudy" },
   windy: { icon: <Wind size={14} className="text-amber-200" />, name: "Windy" },
   rainy: { icon: <CloudRain size={14} className="text-sky-300" />, name: "Raining" },
   stormy: { icon: <CloudLightning size={14} className="text-violet-300" />, name: "Storm" },
+  ashen: { icon: <Moon size={14} className="text-neutral-300" />, name: "Out cold" },
 };
-
-function moodOf(health: number): Mood {
-  if (health === 0) return "asleep";
-  return health <= LOW_HEALTH ? "tired" : "awake";
-}
 
 interface PetCardProps {
   pet: Pet;
@@ -48,7 +44,7 @@ export function PetCard({ pet, look, onEdit, onCloset, onLevels }: PetCardProps)
   const [poke, setPoke] = useState(0);
   const health = healthNow(pet, now);
   const streak = streakNow(pet, now);
-  const mood = moodOf(health);
+  const mood = moodFor(health, isCalm(pet, now));
   const weather = weatherFor(pet, now);
   const forecast = FORECAST[weather];
   const growth = growthFor(pet.xp);
@@ -61,7 +57,7 @@ export function PetCard({ pet, look, onEdit, onCloset, onLevels }: PetCardProps)
 
   return (
     <PetScene world={look.scene} weather={weather} night={isNight(new Date(now * 1000))} className="flex min-h-[27rem] flex-col rounded-[2rem] border border-white/10 sm:min-h-[32rem] lg:min-h-[34rem]">
-      <div className="flex items-start justify-between gap-2 p-4 sm:p-5">
+      <div className="relative z-10 flex items-start justify-between gap-2 p-4 sm:p-5">
         <div className="flex flex-wrap gap-2">
           <Pill icon={<Flame size={14} className={streak ? "text-orange-400" : "text-neutral-500"} />} title="Days in a row">{streak || "No"} {streak ? (streak === 1 ? "day" : "days") : "streak"}</Pill>
           {pet.shieldCount > 0 && <Pill icon={<Shield size={14} className="text-teal-300" />} title="Streak shields">{pet.shieldCount}</Pill>}

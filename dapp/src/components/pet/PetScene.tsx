@@ -12,6 +12,7 @@ const SKIES: Record<Kind, { day: string; night: string }> = {
   rainy: { day: "from-[#24374a] via-[#141e29] to-[#080b0f]", night: "from-[#152334] via-[#0e151f] to-[#07090c]" },
   stormy: { day: "from-[#2e2a48] via-[#17162a] to-[#08080e]", night: "from-[#221d3d] via-[#121021] to-[#07070b]" },
   snowy: { day: "from-[#3d5876] via-[#1b2a3c] to-[#0a0e14]", night: "from-[#1b2c4a] via-[#101a2c] to-[#07090e]" },
+  ashen: { day: "from-[#2b2826] via-[#171514] to-[#0a0909]", night: "from-[#1b1a1d] via-[#100f11] to-[#080708]" },
 };
 
 const spread = (i: number, step: number, from: number, range: number) => `${from + ((i * step) % range)}%`;

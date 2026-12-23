@@ -6,11 +6,10 @@ import { ItemSheet } from "@/components/shop/ItemSheet";
 import { CARE, REVIVE, STREAK_REPAIR, type ShopItem } from "@/config/items";
 import { useNow } from "@/hooks/useNow";
 import { formatDuration, plural } from "@/lib/format";
-import { healthNow, petLabel, type Pet } from "@/lib/game/pet";
+import { healthNow, LOW_HEALTH, petLabel, type Pet } from "@/lib/game/pet";
 import { useGame } from "@/providers/game";
 import { useTasks } from "@/providers/tasks";
 
-const HUNGRY = 30;
 const GOLDEN_APPLE = CARE.find((item) => item.id === "SUPER_FOOD")!;
 
 function Notice({ image, title, children, action }: { image: string | null; title: string; children: ReactNode; action: ReactNode }) {
@@ -52,7 +51,7 @@ export function Notices({ pet, repairableStreak }: { pet: Pet; repairableStreak:
         You have three days from the session after you missed.
       </Notice>
     ),
-    health > 0 && health <= HUNGRY && (
+    health > 0 && health <= LOW_HEALTH && (
       <Notice key="hungry" image={GOLDEN_APPLE.image} title={`${petLabel(pet)} is running low`} action={<Button size="sm" onClick={() => setBuying(GOLDEN_APPLE)}>Feed</Button>}>
         {health}% health left. Every session gives back 5%.
       </Notice>

@@ -16,6 +16,7 @@ const GLOOM: Partial<Record<Kind, string>> = {
   rainy: "bg-[#0a1422]/50",
   stormy: "bg-[#0a0818]/60",
   snowy: "bg-[#12203a]/35",
+  ashen: "bg-[#0b0a0a]/70",
 };
 
 function Clouds({ heavy, fast }: { heavy: boolean; fast: boolean }) {
@@ -92,17 +93,30 @@ function Snow() {
   );
 }
 
+/** What is left after the storm: ash coming down, and a few last sparks going up. */
+function Ash() {
+  return (
+    <>
+      <div className={cn(css.snow, css.flurry, css.ash)} />
+      {Array.from({ length: 7 }, (_, i) => (
+        <i key={i} className={css.spark} style={vars({ "--x": spread(i, 23.7, 24, 54), "--d": `${-(i * 1.3)}s` })} />
+      ))}
+    </>
+  );
+}
+
 export function Weather({ kind, world }: { kind: Kind; world: boolean }) {
   if (kind === "sunny" || kind === "clear") return null;
   const storm = kind === "stormy";
   return (
     <div className="absolute inset-0 overflow-hidden">
       {world && <div className={cn("absolute inset-0", GLOOM[kind])} />}
-      <Clouds heavy={storm || kind === "rainy"} fast={kind === "windy"} />
+      <Clouds heavy={storm || kind === "rainy" || kind === "ashen"} fast={kind === "windy"} />
       {storm && <Lightning />}
       {(storm || kind === "rainy") && <Rain storm={storm} />}
       {kind === "windy" && <Wind />}
       {kind === "snowy" && <Snow />}
+      {kind === "ashen" && <Ash />}
     </div>
   );
 }

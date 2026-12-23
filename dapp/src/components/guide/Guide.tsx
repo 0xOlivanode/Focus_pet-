@@ -52,8 +52,8 @@ export function Guide() {
 
       <Chapter title="Look after its health" picture={<div className="flex gap-4"><Art src={pick("FOOD").image!} className="w-28" /><Art src={pick("SUPER_FOOD").image!} className="w-28" /></div>}>
         <p>Health drops 10% for every day away. A session gives back 5%, and food does the rest.</p>
-        <p>Watch the sky. Below 80% it clouds over, then the wind picks up, then it rains. Under 20% there&apos;s a storm. Snow means its health is frozen.</p>
-        <p>At zero, your pet sleeps. You never lose XP or items. Keep focusing to bring it back slowly, or wake it with an elixir.</p>
+        <p>Watch the sky. Below 80% it clouds over, then the wind picks up, then it rains. Under 20% there&apos;s a storm. If it&apos;s sealed in ice, its health is frozen and it&apos;s safe.</p>
+        <p>At zero, your pet turns to stone with one ember still glowing. You never lose XP or items. Keep focusing to bring it back slowly, or wake it with an elixir.</p>
       </Chapter>
 
       <Chapter title="Power-ups" picture={<div className="flex gap-3"><Art src={pick("ENERGY_DRINK").image!} className="w-24" /><Art src={pick("v2_pw_cryo").image!} className="w-24" /><Art src={pick("SHIELD").image!} className="w-24" /></div>}>

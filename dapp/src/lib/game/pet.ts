@@ -3,7 +3,7 @@
 // out what has changed since, with the contract's own rules (FocusPet.sol).
 
 const DAY = 24 * 60 * 60;
-const DECAY_PER_DAY = 10;
+export const DECAY_PER_DAY = 10;
 /** The most missed days in a row a shield can cover. */
 const MAX_GAP = 7;
 
@@ -95,17 +95,34 @@ export const streakBonus = (streak: number) => Math.min(20, Math.max(0, streak -
 export const isCalm = (pet: Pet, now: number) => pet.calmUntil > now;
 export const hasBoost = (pet: Pet, now: number) => pet.boostEndTime > now;
 
-export type Weather = "sunny" | "clear" | "cloudy" | "windy" | "rainy" | "stormy" | "snowy";
+export type Weather = "sunny" | "clear" | "cloudy" | "windy" | "rainy" | "stormy" | "snowy" | "ashen";
+
+/** At or below this a pet looks worn out and asks for food. */
+export const LOW_HEALTH = 30;
+
+export type Mood = "awake" | "tired" | "asleep" | "frozen";
+
+/** How a pet looks. Ice can't save one that has already fallen. */
+export function moodFor(health: number, frozen: boolean): Mood {
+  if (health === 0) return "asleep";
+  if (frozen) return "frozen";
+  return health <= LOW_HEALTH ? "tired" : "awake";
+}
 
 /** The sky shows how the pet is doing: feed it or focus, and the weather clears. */
-export function weatherFor(pet: Pet, now: number): Weather {
-  if (isCalm(pet, now)) return "snowy"; // its health is frozen
-  const health = healthNow(pet, now);
+export function skyFor(health: number, frozen: boolean): Weather {
+  if (health === 0) return "ashen"; // the storm has passed and it lost
+  if (frozen) return "snowy";
   if (health < 20) return "stormy";
   if (health < 40) return "rainy";
   if (health < 60) return "windy";
   if (health < 80) return "cloudy";
-  return focusedToday(pet, now) ? "sunny" : "clear";
+  return "clear";
+}
+
+export function weatherFor(pet: Pet, now: number): Weather {
+  const sky = skyFor(healthNow(pet, now), isCalm(pet, now));
+  return sky === "clear" && focusedToday(pet, now) ? "sunny" : sky;
 }
 
 export function isNight(date: Date): boolean {

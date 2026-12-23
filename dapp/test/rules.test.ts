@@ -20,12 +20,13 @@ describe("weather", () => {
   it("gets worse as health drops, and clears when it is fed", () => {
     const at = (health: number) => weatherFor(pet({ health, totalFocusTime: 60 }), NOON);
     expect([100, 80, 79, 60, 59, 40, 39, 20, 19, 0].map(at)).toEqual(
-      ["sunny", "sunny", "cloudy", "cloudy", "windy", "windy", "rainy", "rainy", "stormy", "stormy"],
+      ["sunny", "sunny", "cloudy", "cloudy", "windy", "windy", "rainy", "rainy", "stormy", "ashen"],
     );
     expect(weatherFor(pet(), NOON + 3 * DAY)).toBe("cloudy"); // ten a day, all by itself
   });
   it("snows while health is frozen", () => {
     expect(weatherFor(pet({ health: 10, calmUntil: NOON + DAY }), NOON)).toBe("snowy");
+    expect(weatherFor(pet({ health: 0, calmUntil: NOON + DAY }), NOON)).toBe("ashen"); // ice can't save one that already fell
   });
 });
 
