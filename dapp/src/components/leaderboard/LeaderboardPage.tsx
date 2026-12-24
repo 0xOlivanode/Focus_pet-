@@ -86,11 +86,11 @@ export function LeaderboardPage() {
   return (
     <Page
       title="Leaderboard"
-      subtitle={period === "week" ? (now ? `Starts again in ${daysLeft(weekEnd(now) - now)}` : "Starts again every Monday") : data ? `Season ${data.season}` : "This season"}
+      subtitle={period === "week" ? (now ? `Starts again in ${daysLeft(weekEnd(now) - now)}` : "Starts again every Monday") : "Every session since day one"}
       className="max-w-4xl"
       aside={
         <div className="grid grid-cols-2 rounded-full bg-surface p-1 sm:w-64">
-          {([["week", "This week"], ["season", "Season"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={period === id} onClick={() => setPeriod(id)} className={cn("min-h-11 rounded-full text-sm font-semibold transition", period === id ? "bg-white text-black" : "text-neutral-400 hover:text-white")}>{label}</button>)}
+          {([["week", "This week"], ["season", "All time"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={period === id} onClick={() => setPeriod(id)} className={cn("min-h-11 rounded-full text-sm font-semibold transition", period === id ? "bg-white text-black" : "text-neutral-400 hover:text-white")}>{label}</button>)}
         </div>
       }
     >

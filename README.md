@@ -14,7 +14,7 @@ Set a timer — 10, 25, 45 minutes, or a custom duration up to 2 hours — and s
 
 ### Pet evolution
 
-Pets have ten levels, set by the XP they earned this season (about one XP for every second of focus):
+Pets have ten levels, set by the XP they earned (about one XP for every second of focus):
 
 | Level | Name    | From XP   |
 | ----- | ------- | --------- |
@@ -65,7 +65,7 @@ Items live in `dapp/src/config/items.ts` (how they look) and `contracts/scripts/
 
 ## Leaderboard
 
-The best 100 players of the week and of the season. The week starts on Monday at midnight UTC.
+The best 100 players of the week and of all time. The week starts on Monday at midnight UTC.
 
 ---
 

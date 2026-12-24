@@ -6,7 +6,7 @@ import { formatClock, formatDuration, formatMoney, formatMoneyShort } from "@/li
 import { BADGES, badgeStates } from "@/lib/game/badges";
 import { weekEnd, weekStart } from "@/lib/game/leaderboard";
 import { portraitOf } from "@/lib/game/look";
-import { healthNow, joinSeason, streakBonus, streakNow, weatherFor } from "@/lib/game/pet";
+import { healthNow, isFromBeforeRelaunch, joinSeason, streakBonus, streakNow, weatherFor } from "@/lib/game/pet";
 import { priceOf, stateOf, stockLeft, type Listing, type Shop } from "@/lib/game/shop";
 import { growthFor, STAGES, stageFor } from "@/lib/game/stages";
 import { DAY, NOON, pet } from "./pet";
@@ -115,6 +115,12 @@ describe("badges", () => {
   const earned = (kept: string[] = []) => badgeStates(record, new Set(kept)).filter((b) => b.earned).map((b) => b.badge.id);
   it("are earned from what a player did", () => {
     expect(earned()).toEqual(["first", "streak-3", "streak-7", "hours-10", "level-2"]);
+  });
+  it("include Original for everyone from before the relaunch, and nobody after", () => {
+    const relaunch = Date.UTC(2026, 11, 23, 22, 45, 53) / 1000;
+    expect(isFromBeforeRelaunch(pet({ birthTime: relaunch - 1 }))).toBe(true);
+    expect(isFromBeforeRelaunch(pet({ birthTime: relaunch }))).toBe(false);
+    expect(badgeStates({ ...record, original: true }, new Set()).find((b) => b.badge.id === "original")?.earned).toBe(true);
   });
   it("stay earned after a reset", () => expect(earned(["streak-100"])).toContain("streak-100"));
   it("have unique ids and pictures that exist", () => {

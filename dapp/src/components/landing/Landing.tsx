@@ -142,7 +142,7 @@ export function Landing({ pets }: { pets: number | null }) {
           </ul>
           <div className="max-lg:order-first">
             <h2 className={HEADING}>Get known for it</h2>
-            <p className={LEAD}>{BADGES.length} badges for the streaks, the long nights and the comebacks. They stay yours when a season ends.</p>
+            <p className={LEAD}>{BADGES.length} badges for the streaks, the long nights and the comebacks. Once you earn one, it&apos;s yours.</p>
             <p className={LEAD}>There&apos;s a leaderboard too. It starts again every Monday, so this week is always winnable.</p>
           </div>
         </section>

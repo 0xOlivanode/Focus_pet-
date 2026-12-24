@@ -69,10 +69,10 @@ export function Activity() {
 
   const record = pet.data?.pet;
   const facts = record && [
-    { label: "Focused this season", value: formatDuration(record.totalFocusTime) },
+    { label: "Focused in total", value: formatDuration(record.totalFocusTime) },
     { label: "Streak", value: plural(streakNow(record, now), "day") },
     { label: "Best streak", value: plural(record.bestStreak, "day") },
-    { label: "Sessions, all time", value: history.data ? history.data.sessions.toLocaleString("en-US") : "–" },
+    { label: "Sessions", value: history.data ? history.data.sessions.toLocaleString("en-US") : "–" },
   ];
   const earned = badges?.filter((b) => b.earned).length;
 

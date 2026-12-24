@@ -9,7 +9,7 @@ export interface PlayerRecord {
   history: History | undefined;
   /** How many outfits they own. */
   outfits: number;
-  /** Played before the first reset. */
+  /** Played before the relaunch. */
   original: boolean;
 }
 
@@ -59,7 +59,7 @@ const DONE: readonly Badge[] = [
   badge("comeback", "The Return", "Come back after two weeks away", "boomerang", 1, comeback),
   badge("outfit-1", "First Fit", "Get your first outfit", "sunglasses", 1, outfits),
   badge("outfit-5", "Collector", "Own 5 outfits", "chest", 5, outfits),
-  badge("original", "Original", "Played before Season 2", "diamond", 1, ({ original }) => (original ? 1 : 0)),
+  badge("original", "Original", "Play before the 2026 relaunch", "diamond", 1, ({ original }) => (original ? 1 : 0)),
 ];
 
 const LEVELS: readonly Badge[] = STAGES.slice(1).map((stage) => ({

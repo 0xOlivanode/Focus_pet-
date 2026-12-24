@@ -11,7 +11,7 @@ import { useBadges } from "@/hooks/useBadges";
 import { usePet, type PetState } from "@/hooks/usePet";
 import { useWardrobe } from "@/hooks/useShop";
 import { useStored } from "@/hooks/useStored";
-import { hasOwnName, type Pet } from "@/lib/game/pet";
+import { hasOwnName, isFromBeforeRelaunch, type Pet } from "@/lib/game/pet";
 import { writeJson } from "@/lib/storage";
 import { useFocusTimer } from "@/providers/focus-timer";
 import { useGame } from "@/providers/game";
@@ -25,9 +25,10 @@ import { LevelsSheet } from "./LevelsSheet";
 import { NameSheet } from "./NameSheet";
 import { Notices } from "./Notices";
 import { PetCard } from "./PetCard";
-import { SeasonTwo } from "./SeasonTwo";
+import { WhatsNew } from "./WhatsNew";
 
 const ASKED_FOR_NAME = "focuspet.asked-for-name";
+const SEEN_WHATS_NEW = "focuspet.whats-new-seen";
 
 function PetHome({ pet, repairableStreak, past }: PetState & { pet: Pet }) {
   const { address } = usePlayer();
@@ -38,9 +39,10 @@ function PetHome({ pet, repairableStreak, past }: PetState & { pet: Pet }) {
   const { fresh, seen } = useBadges(address);
   const [sheet, setSheet] = useState<"names" | "levels" | null>(null);
   const look = wardrobe?.look ?? {};
+  const free = timer.status === "idle" && !rewardOpen && sheet === null;
+  const newsUnseen = useStored(SEEN_WHATS_NEW) === null && isFromBeforeRelaunch(pet) && !past;
   // Asked once, right after hatching.
-  const askForName = useStored(ASKED_FOR_NAME) === null && !hasOwnName(pet) && !past;
-  const idle = timer.status === "idle" && !rewardOpen && sheet === null && !askForName;
+  const askForName = useStored(ASKED_FOR_NAME) === null && !hasOwnName(pet) && !past && !newsUnseen;
   const closeNames = () => {
     writeJson(ASKED_FOR_NAME, true);
     setSheet(null);
@@ -56,9 +58,9 @@ function PetHome({ pet, repairableStreak, past }: PetState & { pet: Pet }) {
 
       <NameSheet pet={pet} open={sheet === "names" || askForName} onClose={closeNames} />
       <LevelsSheet xp={pet.xp} open={sheet === "levels"} onClose={() => setSheet(null)} />
-      <SeasonTwo past={past} />
-      {/* Not over a running session, a reward or the news about the new season. */}
-      <BadgeCelebration fresh={fresh} open={idle && !past && fresh.length > 0} onClose={seen} />
+      {/* One at a time, and never over a running session or a reward. */}
+      <WhatsNew pet={pet} open={free && newsUnseen} onClose={() => writeJson(SEEN_WHATS_NEW, true)} />
+      <BadgeCelebration fresh={fresh} open={free && !newsUnseen && !askForName && !past && fresh.length > 0} onClose={seen} />
     </main>
   );
 }

@@ -64,6 +64,10 @@ export function joinSeason(pet: Pet, seasonStart: number, now: number): { pet: P
   };
 }
 
+/** When the rebuilt app went live: 23 December 2026, 22:45 UTC. */
+const RELAUNCH = Date.UTC(2026, 11, 23, 22, 45, 53) / 1000;
+export const isFromBeforeRelaunch = (pet: Pet) => pet.birthTime < RELAUNCH;
+
 const DEFAULT_PET_NAMES = ["", "Unnamed Egg", "Unnamed Pet"];
 export const hasOwnName = (pet: Pet) => !DEFAULT_PET_NAMES.includes(pet.petName);
 export const petLabel = (pet: Pet) => (hasOwnName(pet) ? pet.petName : "Your pet");

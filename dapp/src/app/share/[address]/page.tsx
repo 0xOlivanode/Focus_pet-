@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!player) return { title: "FocusPet" };
   const { address, card } = player;
   const title = `${card.petName}, level ${card.stage.level} ${card.stage.name}`;
-  const description = `${card.owner} has focused for ${card.facts[2].value} this season. Hatch your own and catch up.`;
+  const description = `${card.owner} has focused for ${card.facts[2].value}. Hatch your own and catch up.`;
   const image = { url: `${APP_URL}/api/og?player=${address}`, width: 1200, height: 630, alt: title };
   return {
     title, description,

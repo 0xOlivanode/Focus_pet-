@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import type { Address } from "viem";
 import { badgeStates, type BadgeState } from "@/lib/game/badges";
+import { isFromBeforeRelaunch } from "@/lib/game/pet";
 import { writeJson } from "@/lib/storage";
 import { useHistory } from "./useHistory";
 import { usePet } from "./usePet";
@@ -26,8 +27,7 @@ export function useBadges(player: Address | undefined): { badges: BadgeState[] |
   const ready = state?.pet && wardrobe && !history.isPending;
   const badges = useMemo(() => {
     if (!ready || !state.pet) return undefined;
-    const original = state.past !== null || (history.data?.seasons.length ?? 0) > 0;
-    return badgeStates({ pet: state.pet, history: history.data, outfits: wardrobe.owned.size, original }, kept);
+    return badgeStates({ pet: state.pet, history: history.data, outfits: wardrobe.owned.size, original: isFromBeforeRelaunch(state.pet) }, kept);
   }, [history.data, kept, ready, state, wardrobe]);
 
   const fresh = useMemo(() => badges?.filter((b) => b.earned && !kept.has(b.badge.id)) ?? [], [badges, kept]);
