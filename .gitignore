@@ -14,3 +14,6 @@ package-lock.json
 yarn.lock
 
 .claude/worktrees/
+
+# The site is built with exactly these package versions.
+!dapp/package-lock.json
