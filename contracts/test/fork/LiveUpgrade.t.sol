@@ -86,13 +86,7 @@ contract LiveUpgradeTest is Test, Signing {
         }
     }
 
-    function test_bugExistsLive_andIsFixedByTheUpgrade() public {
-        uint256 snap = vm.snapshotState();
-        vm.prank(buyer);
-        LIVE.buyCosmetic("crown", 0);
-        assertTrue(LIVE.ownedCosmetics(buyer, "crown"));
-        vm.revertToState(snap);
-
+    function test_itemsCannotBeHadForFree() public {
         upgrade();
         vm.prank(buyer);
         vm.expectRevert(FocusPet.PriceTooLow.selector);

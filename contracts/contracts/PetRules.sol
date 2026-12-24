@@ -48,13 +48,27 @@ library PetRules {
 
     // ── Names ─────────────────────────────────────────────────────────────────
 
-    function setNames(mapping(string => address) storage holders, Pet storage pet, address user, string memory username, string memory petName) external {
+    // Once a new season starts, a name goes to whoever asks first if its holder
+    // hasn't been back. People who played shortly before the season get two weeks.
+    uint256 internal constant RECENT = 30 days;
+    uint256 internal constant GRACE = 14 days;
+
+    function setNames(
+        mapping(string => address) storage holders,
+        mapping(address => Pet) storage pets,
+        address user,
+        string memory username,
+        string memory petName,
+        uint256 seasonStart
+    ) external {
+        Pet storage pet = pets[user];
         // Rules apply to new names only, so older, longer ones can stay.
         if (!_same(username, pet.username)) {
             releaseName(holders, user, pet.username);
             if (bytes(username).length > 0) {
                 string memory lowered = _checkedLower(username);
-                require(_isFree(holders[username], user) && _isFree(holders[lowered], user), UsernameTaken());
+                _makeFree(holders, pets, user, username, seasonStart);
+                _makeFree(holders, pets, user, lowered, seasonStart);
                 holders[username] = user;
                 holders[lowered] = user; // "Ali" also reserves "ali"
             }
@@ -83,8 +97,23 @@ library PetRules {
         if (holders[lowered] == from) holders[lowered] = to;
     }
 
-    function _isFree(address holder, address user) private pure returns (bool) {
-        return holder == address(0) || holder == user;
+    function _gaveUpName(Pet storage holder, uint256 seasonStart) private view returns (bool) {
+        // A pet that has joined the season was "born" in it.
+        if (seasonStart == 0 || holder.birthTime >= seasonStart) return false;
+        return holder.lastInteraction + RECENT < seasonStart || block.timestamp >= seasonStart + GRACE;
+    }
+
+    // Takes the name away from a holder who gave it up, so two pets never show the same one.
+    function _makeFree(mapping(string => address) storage holders, mapping(address => Pet) storage pets, address user, string memory name, uint256 seasonStart) private {
+        address holder = holders[name];
+        if (holder == address(0) || holder == user) return;
+        Pet storage old = pets[holder];
+        require(_gaveUpName(old, seasonStart), UsernameTaken());
+        if (_same(_lower(old.username), _lower(name))) {
+            releaseName(holders, holder, old.username);
+            old.username = "";
+            emit NamesUpdated(holder, "", old.petName);
+        }
     }
 
     function _same(string memory a, string memory b) private pure returns (bool) {

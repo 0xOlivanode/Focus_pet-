@@ -303,7 +303,8 @@ contract FocusPet is Initializable, Ownable2StepUpgradeable, UUPSUpgradeable, Re
     // ── Seasons ───────────────────────────────────────────────────────────────
     // Starting a season sends every pet back to 0 XP. Nobody has to do anything:
     // each pet is reset by its player's next action, and the app shows it as
-    // reset until then. Names, items, shields and boosts are kept.
+    // reset until then. Items, shields, boosts and pet names are kept. A username
+    // is kept once its holder is back; until then PetRules may give it away.
     function startSeason() external onlyOwner {
         seasonStart = block.timestamp;
         emit SeasonStarted(block.timestamp);
@@ -833,7 +834,7 @@ contract FocusPet is Initializable, Ownable2StepUpgradeable, UUPSUpgradeable, Re
     }
 
     function _setNames(address user, string memory _username, string memory _petName) internal {
-        PetRules.setNames(usernameToAddress, pets[user], user, _username, _petName);
+        PetRules.setNames(usernameToAddress, pets, user, _username, _petName, seasonStart);
     }
 
     // ── Deleting ──────────────────────────────────────────────────────────────

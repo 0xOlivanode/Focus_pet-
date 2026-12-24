@@ -4,6 +4,7 @@ pragma solidity ^0.8.22;
 import {Base} from "./helpers/Base.sol";
 import {MockGoodDollar} from "./helpers/Mocks.sol";
 import {FocusPet} from "../contracts/FocusPet.sol";
+import {PetRules} from "../contracts/PetRules.sol";
 
 contract ShopTest is Base {
     function setUp() public override {
@@ -669,6 +670,85 @@ contract NamesAndAdminTest is Base {
         name(alice, "");
         assertEq(pet.usernameToAddress("satoshi"), address(0));
         name(bob, "satoshi");
+        assertEq(pet.usernameToAddress("satoshi"), bob);
+    }
+
+    // Alice played long before the season and never came back; Bob wants her name.
+    function _seasonAfter(uint256 away) internal {
+        name(alice, "Satoshi");
+        skip(away);
+        vm.prank(owner);
+        pet.startSeason();
+    }
+
+    function test_noNameIsUpForGrabsBeforeASeason() public {
+        name(alice, "Satoshi");
+        skip(1000 days);
+        vm.prank(bob);
+        vm.expectRevert(FocusPet.UsernameTaken.selector);
+        pet.setNames("satoshi", "Rex");
+    }
+
+    function test_aNewSeasonFreesTheNamesOfPeopleLongGone() public {
+        _seasonAfter(31 days);
+        string memory petName = p(alice).petName;
+        uint256 xp = p(alice).xp;
+        name(bob, "satoshi");
+        assertEq(pet.usernameToAddress("satoshi"), bob);
+        assertEq(pet.usernameToAddress("Satoshi"), address(0)); // no second pet can look the same
+        assertEq(p(alice).username, "");
+        assertEq(p(alice).petName, petName);
+        assertEq(p(alice).xp, xp);
+
+        // Alice comes back: she plays on, without the name, and can't push Bob out.
+        focus(alice, 600);
+        vm.prank(alice);
+        vm.expectRevert(FocusPet.UsernameTaken.selector);
+        pet.setNames("Satoshi", "Nyx");
+        name(alice, "alice_2");
+        assertEq(pet.usernameToAddress("satoshi"), bob);
+    }
+
+    function test_recentPlayersGetTwoWeeksToComeBack() public {
+        _seasonAfter(29 days);
+        skip(14 days - 1);
+        vm.prank(bob);
+        vm.expectRevert(FocusPet.UsernameTaken.selector);
+        pet.setNames("SATOSHI", "Rex");
+        skip(1);
+        name(bob, "SATOSHI");
+        assertEq(pet.usernameToAddress("satoshi"), bob);
+        assertEq(p(alice).username, "");
+    }
+
+    function test_whoeverPlaysInTheSeasonKeepsTheirName() public {
+        _seasonAfter(200 days);
+        focus(alice, 600);
+        skip(300 days);
+        vm.prank(bob);
+        vm.expectRevert(FocusPet.UsernameTaken.selector);
+        pet.setNames("satoshi", "Rex");
+        assertEq(p(alice).username, "Satoshi");
+    }
+
+    function test_aNewPlayerCanHatchWithAnAbandonedName() public {
+        _seasonAfter(60 days);
+        address erin = makeAddr("erin");
+        vm.expectEmit(address(pet));
+        emit PetRules.NamesUpdated(alice, "", p(alice).petName); // so the rankings drop it too
+        vm.prank(erin);
+        pet.hatch("satoshi", "Rex", address(0));
+        assertEq(pet.usernameToAddress("satoshi"), erin);
+    }
+
+    function test_losingANameDoesntStopSomeoneDeletingOrMoving() public {
+        _seasonAfter(60 days);
+        name(bob, "satoshi");
+        vm.prank(alice);
+        pet.migratePet(makeAddr("alice's new phone"));
+        assertEq(pet.usernameToAddress("satoshi"), bob);
+        vm.prank(makeAddr("alice's new phone"));
+        pet.deleteUser();
         assertEq(pet.usernameToAddress("satoshi"), bob);
     }
 
