@@ -15,7 +15,7 @@ import { playerWallet } from "@/lib/wallets/player-wallet";
 import { needsVerification } from "@/lib/wallets/types";
 import { useSession } from "./session";
 
-export type TaskName = "session" | "hatch" | "names" | "outfit" | "claim" | "allow" | "purchase" | "sign-out-devices";
+export type TaskName = "session" | "hatch" | "names" | "outfit" | "claim" | "daily" | "allow" | "purchase" | "sign-out-devices";
 
 export interface Task {
   name: TaskName;

@@ -1,5 +1,5 @@
 // Talks to the gas server (src/server/gas).
-import { isHash, type Hash, type Hex } from "viem";
+import { isHash, type Address, type Hash, type Hex } from "viem";
 
 export type RelayErrorCode = "INVALID_REQUEST" | "REJECTED" | "NOT_VERIFIED" | "LIMIT_REACHED" | "UNAVAILABLE";
 
@@ -35,6 +35,9 @@ async function post(path: string, body: object): Promise<Hash | null> {
     return reply?.hash && isHash(reply.hash) ? reply.hash : null;
   }
 }
+
+/** Have GoodDollar send a player the CELO to claim with. Null when they have enough already. */
+export const askForClaimFee = (player: Address): Promise<Hash | null> => post("/api/gas/claim-fee", { player });
 
 /** Have the server send a signed FocusForwarder call and pay for it. */
 export async function sendToRelay(data: Hex): Promise<Hash> {

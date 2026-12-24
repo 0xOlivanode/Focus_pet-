@@ -4,10 +4,11 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { ItemSheet } from "@/components/shop/ItemSheet";
 import { CARE, REVIVE, STREAK_REPAIR, type ShopItem } from "@/config/items";
+import { useDailyClaim } from "@/hooks/useDailyClaim";
 import { useFaceCheck } from "@/hooks/useFaceCheck";
 import { useNow } from "@/hooks/useNow";
 import { useVerification } from "@/hooks/useVerification";
-import { formatDuration, plural } from "@/lib/format";
+import { formatDuration, formatMoney, plural } from "@/lib/format";
 import { healthNow, LOW_HEALTH, petLabel, type Pet } from "@/lib/game/pet";
 import { useGame } from "@/providers/game";
 import { useTasks } from "@/providers/tasks";
@@ -44,7 +45,8 @@ function RenewNotice({ until }: { until: number }) {
 /** The things that need the player, most pressing first. */
 export function Notices({ pet, repairableStreak }: { pet: Pet; repairableStreak: number }) {
   const now = useNow();
-  const { unsaved, saveUnsaved } = useGame();
+  const { unsaved, saveUnsaved, claimDaily } = useGame();
+  const { data: daily } = useDailyClaim();
   const { task } = useTasks();
   const { identity } = useVerification();
   const endsSoon = identity?.until && !identity.linked && identity.until - now < RENEW_WITHIN_SECONDS ? identity.until : null;
@@ -74,6 +76,11 @@ export function Notices({ pet, repairableStreak }: { pet: Pet; repairableStreak:
       </Notice>
     ),
     endsSoon !== null && <RenewNotice key="renew" until={endsSoon} />,
+    !!daily?.ready && (
+      <Notice key="daily" image="/badges/chest.webp" title="Your daily G$ is ready" action={<Button size="sm" loading={task?.name === "daily"} onClick={() => void claimDaily()}>Claim</Button>}>
+        {formatMoney(daily.ready, "G$")}, free from GoodDollar. Spend it in the shop.
+      </Notice>
+    ),
   ].filter(Boolean);
 
   return (

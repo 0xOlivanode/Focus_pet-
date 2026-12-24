@@ -17,6 +17,7 @@ function titleOf({ name, itemId }: Task): string {
     case "names": return "Saving your names";
     case "outfit": return "Changing outfits";
     case "claim": return `Unlocking ${itemById(itemId)?.name ?? "your item"}`;
+    case "daily": return "Claiming your G$";
     case "allow": return "Allowing the payment";
     case "purchase": return `Getting your ${itemById(itemId)?.name ?? "item"}`;
     case "sign-out-devices": return "Signing out your devices";

@@ -30,10 +30,12 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Button({ variant, size, loading = false, icon, className, children, disabled, type = "button", ...rest }: ButtonProps) {
+  // Small buttons share a row with text: growing would push things around.
+  const inPlace = loading && size === "sm" && !icon;
   return (
-    <button type={type} disabled={disabled || loading} aria-busy={loading || undefined} className={buttonClass(variant, size, className)} {...rest}>
-      {loading ? <Spinner className="size-4" /> : icon}
-      {children}
+    <button type={type} disabled={disabled || loading} aria-busy={loading || undefined} className={buttonClass(variant, size, cn(inPlace && "relative", className))} {...rest}>
+      {inPlace ? <Spinner className="absolute size-4" /> : loading ? <Spinner className="size-4" /> : icon}
+      {inPlace ? <span className="opacity-0">{children}</span> : children}
     </button>
   );
 }

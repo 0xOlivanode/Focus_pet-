@@ -14,8 +14,11 @@ import { usePet } from "@/hooks/usePet";
 import { useWardrobe } from "@/hooks/useShop";
 import { useStored } from "@/hooks/useStored";
 import { useVerification } from "@/hooks/useVerification";
+import { DAILY_CLAIM_QUERY } from "@/lib/daily-claim";
 import type { PlayerError } from "@/lib/errors";
+import { formatMoney } from "@/lib/format";
 import type { Purchase } from "@/lib/game/actions";
+import { claimDailyG } from "@/lib/game/claim-daily";
 import { countFocus, type FocusTag } from "@/lib/game/focus-tags";
 import {
   addUnsavedSession, adoptOldSession, isTooOld, markSessionSent, OUTBOX_KEY, removeUnsavedSession, unsavedSessions, type PendingSession,
@@ -36,6 +39,8 @@ interface Game {
   wear: (item: Outfit, on: boolean) => Promise<boolean>;
   /** Take an outfit the pet has earned. */
   claim: (item: Outfit) => Promise<boolean>;
+  /** Take today's free G$ from GoodDollar. */
+  claimDaily: () => Promise<boolean>;
   buy: (item: ShopItem, purchase: Purchase) => Promise<PlayerError | null>;
   signOutDevices: () => Promise<boolean>;
   /** A focus session is over: keep it safe, then save it. */
@@ -63,7 +68,7 @@ function failed(error: PlayerError): PlayerError {
 }
 
 const NO_LOOK = {};
-const GAME_QUERIES = ["readContract", "readContracts", "history"];
+const GAME_QUERIES = ["readContract", "readContracts", "history", DAILY_CLAIM_QUERY];
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const { player } = useSession();
@@ -243,6 +248,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return true;
   }, [refresh, run, takeOffOther]);
 
+  const claimDaily = useCallback(async () => {
+    const outcome = await run("daily", claimDailyG);
+    void refresh();
+    if (!outcome.ok) {
+      notify.problem(outcome.error, "Couldn't claim your G$", { id: "daily" });
+      return false;
+    }
+    if (outcome.value === null) {
+      notify.info("Already claimed today", { body: "Come back tomorrow for more.", id: "daily" });
+      return true;
+    }
+    play("confirm");
+    notify.success(`${formatMoney(outcome.value, "G$")} is yours`, { body: "Come back tomorrow for more.", id: "daily" });
+    return true;
+  }, [refresh, run]);
+
   const buy = useCallback(async (item: ShopItem, purchase: Purchase) => {
     if (purchase.currency === "USDT") {
       const allowed = await run("allow", (context) => allowUsdt(context, purchase.price), { itemId: item.id });
@@ -265,8 +286,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [run]);
 
   const game = useMemo<Game>(
-    () => ({ hatch, saveNames, wear, claim, buy, signOutDevices, finishSession, rewardOpen: reward !== null, unsaved, saveUnsaved }),
-    [hatch, saveNames, wear, claim, buy, signOutDevices, finishSession, reward, unsaved, saveUnsaved],
+    () => ({ hatch, saveNames, wear, claim, claimDaily, buy, signOutDevices, finishSession, rewardOpen: reward !== null, unsaved, saveUnsaved }),
+    [hatch, saveNames, wear, claim, claimDaily, buy, signOutDevices, finishSession, reward, unsaved, saveUnsaved],
   );
   return (
     <GameContext value={game}>

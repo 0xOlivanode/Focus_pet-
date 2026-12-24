@@ -17,7 +17,7 @@ import { createDeviceKey, forgetDeviceKey, loadDeviceKey, saveDeviceKey, type De
 import { RelayError, sendToRelay } from "@/lib/gasless/relay-client";
 import { goodDollarPermitMessage, keyActionMessage, keyApprovalMessage } from "@/lib/gasless/typed-data";
 import type { PlayerWallet } from "@/lib/wallets/player-wallet";
-import { paysOwnFees } from "@/lib/wallets/types";
+import { isMagicKind, paysOwnFees } from "@/lib/wallets/types";
 import {
   encodeFreeAction, encodeGoodDollarPayment, encodeLegacyFreeAction, encodeLegacyUsdtPurchase, encodePurchase, type FreeAction, type Purchase,
 } from "./actions";
@@ -61,14 +61,16 @@ async function confirmed(client: PublicClient, hash: Hash): Promise<TransactionR
   return receipt;
 }
 
-async function sendDirectly({ wallet, client, onStage, onSent }: SubmitContext, to: Address, data: Hex): Promise<TransactionReceipt> {
+/** Sent and paid for by the player's own wallet. */
+export async function sendDirectly({ wallet, client, onStage, onSent }: SubmitContext, to: Address, data: Hex): Promise<TransactionReceipt> {
   onStage("preparing");
   // Also catches an action the contract would refuse, before the player pays for it.
   const estimate = await client.estimateGas({ account: wallet.player, to, data }).catch((error: unknown) => {
     if (/revert/i.test(String(error))) throw error;
     return FALLBACK_GAS;
   });
-  onStage("confirming");
+  // Email and Google wallets never ask.
+  onStage(isMagicKind(wallet.kind) ? "saving" : "confirming");
   const gas = (estimate * 125n) / 100n + FEE_CURRENCY_GAS;
   const hash = await wallet.sendTransaction({ to, data, gas });
   onSent?.(hash);

@@ -22,5 +22,6 @@ export function gasContext(): GasContext {
   return { ...context, config };
 }
 
+export { claimFee } from "./claim-fee";
 export { relay } from "./relay";
 export { GasError } from "./errors";
