@@ -19,6 +19,9 @@ export class PlayerError extends Error {
   }
 }
 
+/** Playing outside MiniPay needs GoodDollar's face check. */
+export const notVerified = () => new PlayerError("rejected", "Verify with GoodDollar first. You can do it on the home page.", "NOT_VERIFIED");
+
 const CONTRACT_MESSAGES: Record<string, string> = {
   UsernameTaken: "That name is taken. Try another one.",
   InvalidUsername: "Names need 3 to 32 letters, numbers or underscores.",

@@ -1,54 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/Button";
-import { toPlayerError } from "@/lib/errors";
-import { cancelPairing, onPairingUri, valoraPairingLink } from "@/lib/wallets/valora";
-import { useSession } from "@/providers/session";
+import { usePairing } from "@/hooks/usePairing";
+import { valoraPairingLink } from "@/lib/wallets/valora";
 
-const SLOW_START_MS = 12_000;
+/** Opens Valora's own connect screen on top of this page. */
+const openValora = (uri: string) => { window.location.href = valoraPairingLink(uri); };
 
 /** Shown inside Valora only, while its connect screen is open. */
 export function ValoraConnect({ onBack }: { onBack: () => void }) {
-  const { signIn } = useSession();
-  const [uri, setUri] = useState<string>();
-  const [problem, setProblem] = useState<string>();
-  const [round, setRound] = useState(0);
-
-  useEffect(() => {
-    let over = false;
-    const stopListening = onPairingUri((next) => {
-      if (over) return;
-      setUri(next);
-      // Opens Valora's own connect screen on top of this page.
-      window.location.href = valoraPairingLink(next);
-    });
-    signIn("valora").catch((error) => {
-      if (over) return;
-      const failure = toPlayerError(error);
-      setUri(undefined);
-      setProblem(failure.kind === "cancelled" ? "The request was declined in Valora." : failure.message);
-    });
-    return () => {
-      over = true;
-      stopListening();
-      cancelPairing();
-    };
-  }, [round, signIn]);
-
-  useEffect(() => {
-    if (uri || problem) return;
-    const timer = setTimeout(() => setProblem("Valora is taking too long to answer. Check your internet and try again."), SLOW_START_MS);
-    return () => clearTimeout(timer);
-  }, [problem, uri]);
-
-  const retry = () => {
-    cancelPairing();
-    setProblem(undefined);
-    setUri(undefined);
-    setRound((r) => r + 1);
-  };
+  const { uri, problem, retry } = usePairing("valora", "Valora", openValora);
 
   return (
     <div className="flex flex-col items-center text-center">

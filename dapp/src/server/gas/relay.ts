@@ -4,6 +4,7 @@ import { ATTRIBUTION_SUFFIX } from "@/config/contracts";
 import { contractErrorName, revertData } from "@/lib/errors";
 import { LIMITS, MAX_GAS, type GasConfig } from "./config";
 import { GasError } from "./errors";
+import { requireVerified } from "./identity";
 import type { GasStore } from "./store";
 import { parseRelayRequest } from "./validate";
 import type { GasWallet } from "./wallet";
@@ -21,6 +22,8 @@ export async function relay({ config, store, wallet }: GasContext, input: unknow
   // A retry after a dropped connection gets the transaction already sent.
   const sent = await store.findHash(request.id);
   if (sent) return sent as Hash;
+
+  if (request.needsVerified) await requireVerified(wallet.publicClient, request.player);
 
   const data = concat([request.data, ATTRIBUTION_SUFFIX]);
 

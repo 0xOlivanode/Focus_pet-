@@ -1,6 +1,6 @@
 // Gets a player's action into the contract, whichever wallet they use.
 //
-//   MiniPay, Valora   Ordinary transactions. The player confirms each one in
+//   Their own wallet  Ordinary transactions. The player confirms each one in
 //                     their wallet and pays its network fee.
 //   Email or Google   Magic wallets start empty, so the server pays. A key kept
 //                     on this device signs actions; G$ purchases are signed by
@@ -12,11 +12,12 @@ import {
 import { focusForwarderAbi } from "@/config/abi/focus-forwarder";
 import { CONTRACT_ADDRESS, GDOLLAR_ADDRESS, USDT_ADDRESS } from "@/config/contracts";
 import { FORWARDER_ADDRESS } from "@/config/env";
-import { contractError, PlayerError } from "@/lib/errors";
+import { contractError, notVerified, PlayerError } from "@/lib/errors";
 import { createDeviceKey, forgetDeviceKey, loadDeviceKey, saveDeviceKey, type DeviceKey } from "@/lib/gasless/device-key";
 import { RelayError, sendToRelay } from "@/lib/gasless/relay-client";
 import { goodDollarPermitMessage, keyActionMessage, keyApprovalMessage } from "@/lib/gasless/typed-data";
 import type { PlayerWallet } from "@/lib/wallets/player-wallet";
+import { paysOwnFees } from "@/lib/wallets/types";
 import {
   encodeFreeAction, encodeGoodDollarPayment, encodeLegacyFreeAction, encodeLegacyUsdtPurchase, encodePurchase, type FreeAction, type Purchase,
 } from "./actions";
@@ -74,8 +75,6 @@ async function sendDirectly({ wallet, client, onStage, onSent }: SubmitContext, 
   onStage("saving");
   return confirmed(client, hash);
 }
-
-const paysOwnFees = (wallet: Pick<PlayerWallet, "kind">) => wallet.kind !== "magic";
 
 // ── Requests the server pays for ──────────────────────────────────────────────
 
@@ -148,6 +147,7 @@ async function approveKeyAndDo(context: SubmitContext, forwarder: Address, data:
 function explain(error: unknown): unknown {
   if (!(error instanceof RelayError)) return error;
   if (error.code === "REJECTED") return contractError(error.reason ?? "");
+  if (error.code === "NOT_VERIFIED") return notVerified();
   if (error.code === "LIMIT_REACHED") return new PlayerError("busy", "You've done a lot today! Please try again later.");
   return new PlayerError("busy", "We can't reach our server right now. Please try again in a few minutes.");
 }
@@ -160,7 +160,7 @@ export async function submitFreeAction(context: SubmitContext, action: FreeActio
   if (!forwarder) return sendDirectly(context, CONTRACT_ADDRESS, encodeLegacyFreeAction(action));
 
   const data = encodeFreeAction(action);
-  if (paysOwnFees(wallet)) return sendDirectly(context, CONTRACT_ADDRESS, data);
+  if (paysOwnFees(wallet.kind)) return sendDirectly(context, CONTRACT_ADDRESS, data);
   onStage("preparing");
   try {
     const key = loadDeviceKey(forwarder, wallet.player);
@@ -179,7 +179,7 @@ export async function submitFreeAction(context: SubmitContext, action: FreeActio
 }
 
 /** Does this player act without seeing a wallet popup? */
-export const isSilent = (wallet: Pick<PlayerWallet, "kind">): boolean => FORWARDER_ADDRESS !== null && !paysOwnFees(wallet);
+export const isSilent = (wallet: Pick<PlayerWallet, "kind">): boolean => FORWARDER_ADDRESS !== null && !paysOwnFees(wallet.kind);
 
 /**
  * MiniPay must allow FocusPet to take a payment before it can. Allows exactly the
@@ -204,7 +204,7 @@ export async function submitPurchase(context: SubmitContext, purchase: Purchase)
   }
   const forwarder = FORWARDER_ADDRESS;
   if (!forwarder) throw new PlayerError("unknown", "The shop isn't open here yet.");
-  if (paysOwnFees(wallet)) return sendDirectly(context, GDOLLAR_ADDRESS, encodeGoodDollarPayment(purchase, wallet.player));
+  if (paysOwnFees(wallet.kind)) return sendDirectly(context, GDOLLAR_ADDRESS, encodeGoodDollarPayment(purchase, wallet.player));
   context.onStage("preparing");
   try {
     return await buyWithGoodDollars(context, forwarder, purchase);

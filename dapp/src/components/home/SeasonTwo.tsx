@@ -25,7 +25,8 @@ export function SeasonTwo({ past }: { past: PastSeason | null }) {
           <PetFigure stage={STAGES[7]} still className="-ml-9 w-24 opacity-70" />
         </div>
         <h2 className="mt-4 font-anton text-5xl leading-none uppercase">Season 2</h2>
-        <p className="mt-3 text-neutral-300 text-pretty">Everyone is back to level 1, and the climb is steeper. Ten new forms, new gear, spirits, badges and worlds. Your items, shields and names came with you.</p>
+        <p className="mt-3 text-neutral-300 text-pretty">Everyone is back to level 1, and the climb is steeper. Ten new forms, new gear, spirits, badges and worlds. Your items and shields came with you.</p>
+        <p className="mt-3 text-sm text-neutral-400 text-pretty">Focus once to keep your username. Names nobody comes back for go to whoever asks first.</p>
         <div className="mt-5 flex items-center gap-4 rounded-2xl bg-raised p-4 text-left">
           {/* eslint-disable-next-line @next/next/no-img-element -- already the right size */}
           <img src="/badges/diamond.webp" alt="" className="size-14" />

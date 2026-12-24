@@ -1,7 +1,7 @@
 // Talks to the gas server (src/server/gas).
 import { isHash, type Hash, type Hex } from "viem";
 
-export type RelayErrorCode = "INVALID_REQUEST" | "REJECTED" | "LIMIT_REACHED" | "UNAVAILABLE";
+export type RelayErrorCode = "INVALID_REQUEST" | "REJECTED" | "NOT_VERIFIED" | "LIMIT_REACHED" | "UNAVAILABLE";
 
 export class RelayError extends Error {
   constructor(readonly code: RelayErrorCode, readonly reason?: string) {

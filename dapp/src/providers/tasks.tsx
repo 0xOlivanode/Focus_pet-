@@ -4,12 +4,15 @@
 // while the player has something to do in their wallet, and only a small pill
 // when nothing is asked of them.
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useAccount, usePublicClient } from "wagmi";
 import type { EIP1193Provider, Hash, PublicClient } from "viem";
 import { TaskOverlay } from "@/components/TaskOverlay";
-import { PlayerError, toPlayerError } from "@/lib/errors";
+import { identityQuery } from "@/hooks/useVerification";
+import { notVerified, PlayerError, toPlayerError } from "@/lib/errors";
 import { isSilent, type Stage, type SubmitContext } from "@/lib/game/submit";
 import { playerWallet } from "@/lib/wallets/player-wallet";
+import { needsVerification } from "@/lib/wallets/types";
 import { useSession } from "./session";
 
 export type TaskName = "session" | "hatch" | "names" | "outfit" | "claim" | "allow" | "purchase" | "sign-out-devices";
@@ -47,6 +50,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
   const { player } = useSession();
   const { connector } = useAccount();
   const client = usePublicClient() as PublicClient;
+  const queryClient = useQueryClient();
   const [task, setTask] = useState<Task | null>(null);
   const busy = useRef(false);
   const abandon = useRef<(() => void) | null>(null);
@@ -65,6 +69,11 @@ export function TasksProvider({ children }: { children: ReactNode }) {
 
     setTask({ name, stage: "preparing", quiet, itemId: options.itemId });
     try {
+      // Signing out lost devices has to work for everyone.
+      if (needsVerification(player.kind) && name !== "sign-out-devices") {
+        const { state } = await queryClient.fetchQuery(identityQuery(client, player.address));
+        if (state !== "verified") throw notVerified();
+      }
       const provider = (await connector.getProvider()) as EIP1193Provider;
       const working = work({
         wallet: playerWallet(player.kind, player.address, provider),
@@ -84,7 +93,7 @@ export function TasksProvider({ children }: { children: ReactNode }) {
       abandon.current = null;
       setTask(null);
     }
-  }, [client, connector, player]);
+  }, [client, connector, player, queryClient]);
 
   const tasks = useMemo(() => ({ task, run }), [task, run]);
   return (

@@ -7,7 +7,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { itemById } from "@/config/items";
 import { cn } from "@/lib/cn";
 import type { Stage } from "@/lib/game/submit";
-import type { WalletKind } from "@/lib/wallets/types";
+import { isMagicKind, type WalletKind } from "@/lib/wallets/types";
 import type { Task } from "@/providers/tasks";
 
 function titleOf({ name, itemId }: Task): string {
@@ -23,7 +23,7 @@ function titleOf({ name, itemId }: Task): string {
   }
 }
 
-const WALLET_NAMES: Record<WalletKind, string> = { minipay: "MiniPay", valora: "Valora", magic: "your wallet" };
+const WALLET_NAMES: Record<WalletKind, string> = { minipay: "MiniPay", valora: "Valora", magic: "your wallet", gooddrops: "your wallet", browser: "your wallet", phone: "your wallet app" };
 
 const inWallet = (stage: Stage) => stage === "confirming";
 
@@ -88,7 +88,7 @@ export function TaskOverlay({ task, wallet, onCancel }: TaskOverlayProps) {
               <h2 id="task-title" className="text-2xl font-medium text-white">{titleOf(task)}</h2>
               <p className="mx-auto mt-2 min-h-10 max-w-xs text-sm leading-relaxed text-neutral-400 text-balance">{hintFor(task.stage, wallet)}</p>
             </div>
-            {wallet !== "magic" && <Steps stage={task.stage} />}
+            {!(wallet && isMagicKind(wallet)) && <Steps stage={task.stage} />}
             <div className={cn("flex min-h-12 gap-3 transition-opacity duration-200", !waiting && "pointer-events-none opacity-0")} inert={!waiting}>
               <Button variant="secondary" onClick={onCancel}>Cancel</Button>
             </div>

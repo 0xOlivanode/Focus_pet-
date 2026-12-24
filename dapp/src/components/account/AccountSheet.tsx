@@ -15,12 +15,12 @@ import { toPlayerError } from "@/lib/errors";
 import { formatMoney, shortAddress } from "@/lib/format";
 import { EGG, stageFor } from "@/lib/game/stages";
 import { copyText, notify } from "@/lib/notify";
-import type { WalletKind } from "@/lib/wallets/types";
+import { isMagicKind, type WalletKind } from "@/lib/wallets/types";
 import { useGame } from "@/providers/game";
 import { usePlayer, useSession } from "@/providers/session";
 import { AddFunds } from "./AddFunds";
 
-const SIGNED_IN_WITH: Record<WalletKind, string> = { minipay: "MiniPay", valora: "Valora", magic: "Email or Google" };
+const SIGNED_IN_WITH: Record<WalletKind, string> = { minipay: "MiniPay", valora: "Valora", magic: "email or Google", gooddrops: "GoodDrops", browser: "your wallet", phone: "your wallet" };
 
 function Row({ icon, title, hint, onClick, busy }: { icon: ReactNode; title: string; hint: string; onClick: () => void; busy?: boolean }) {
   return (
@@ -87,7 +87,7 @@ function Account({ onClose }: { onClose: () => void }) {
       <div className="-mx-1">
         <Row icon={muted ? <VolumeX size={18} /> : <Volume2 size={18} />} title={muted ? "Sounds are off" : "Sounds are on"} hint="Taps, rewards and vibration" onClick={toggleMuted} />
         {push.state !== null && push.state !== "unsupported" && <Row icon={<Bell size={18} />} title={push.state === "on" ? "Notifications are on" : "Notifications are off"} hint={push.state === "blocked" ? "Blocked. Allow them in your browser's settings" : "When a session ends, and before a streak does"} busy={push.busy || push.state === "blocked"} onClick={() => void push.toggle()} />}
-        {GASLESS && kind === "magic" && <Row icon={<MonitorSmartphone size={18} />} title="Sign out every device" hint="Do this if you lost a phone or used a shared computer" onClick={() => void signOutDevices()} />}
+        {GASLESS && isMagicKind(kind) && <Row icon={<MonitorSmartphone size={18} />} title="Sign out every device" hint="Do this if you lost a phone or used a shared computer" onClick={() => void signOutDevices()} />}
         {/* MiniPay is always signed in. */}
         {kind !== "minipay" && <Row icon={<LogOut size={18} />} title="Sign out" hint={`Signed in with ${SIGNED_IN_WITH[kind]}`} busy={leaving} onClick={() => void leave()} />}
       </div>

@@ -69,7 +69,7 @@ export function Guide() {
       <Chapter title="Paying for things" picture={<Art src="/badges/chest.webp" className="w-44" />}>
         {dollars
           ? <p>Prices are in dollars, paid with USDT from your MiniPay balance. MiniPay adds a small network fee each time you save something, usually less than a cent.</p>
-          : <p>Prices are in GoodDollars (G$), which you can claim for free every day on GoodDapp. Part of each purchase goes to the fund that pays everyone&apos;s G$. {player?.kind === "valora" ? "Valora adds a small network fee each time you save something, so keep a little CELO or a few cents in dollars there." : "If you sign in by email or Google, we cover the network fees."} In MiniPay, prices are in dollars.</p>}
+          : <p>Prices are in GoodDollars (G$), which you can claim for free every day on GoodDapp. Part of each purchase goes to the fund that pays everyone&apos;s G$. {player?.kind === "valora" ? "Valora adds a small network fee each time you save something, so keep a little CELO or a few cents in dollars there." : "If you sign in by email or Google, we cover the network fees. With your own wallet, you pay them, so keep a little CELO in it."} In MiniPay, prices are in dollars.</p>}
         <p>You never have to buy anything. Plenty of gear, including some of the best, can only be earned.</p>
       </Chapter>
 

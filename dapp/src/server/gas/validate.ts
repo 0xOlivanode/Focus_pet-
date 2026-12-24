@@ -6,6 +6,7 @@ import { GasError } from "./errors";
 const MAX_CALL_BYTES = 6_000;
 const MAX_ACTION_BYTES = 1_000;
 
+const REVOKE = toFunctionSelector("revokeKeys()");
 const FREE_ACTIONS = new Set([
   toFunctionSelector("focusSession(uint256)"),
   toFunctionSelector("hatch(string,string,address)"),
@@ -13,7 +14,7 @@ const FREE_ACTIONS = new Set([
   toFunctionSelector("toggleCosmetic(string)"),
   toFunctionSelector("claimCosmetic(string)"),
   toFunctionSelector("setReferrer(address)"),
-  toFunctionSelector("revokeKeys()"),
+  REVOKE,
 ]);
 const BUY = toFunctionSelector("buyWithG(string,address,uint256)");
 
@@ -23,6 +24,8 @@ export interface RelayRequest {
   player: Address;
   /** Whether it approves a new device, which is how every new player starts. */
   approvesKey: boolean;
+  /** Everything except signing out lost devices, which has to work for anyone. */
+  needsVerified: boolean;
   /** The same request always has the same id. */
   id: string;
 }
@@ -46,10 +49,12 @@ export function parseRelayRequest(input: unknown): RelayRequest {
   }
 
   let player: Address;
+  let needsVerified = true;
   switch (call.functionName) {
     case "act":
       checkAction(call.args[0], (s) => FREE_ACTIONS.has(s));
       player = call.args[0].player;
+      needsVerified = !call.args[0].data.startsWith(REVOKE);
       break;
     case "approveKeyAndAct":
       checkAction(call.args[1], (s) => FREE_ACTIONS.has(s));
@@ -69,5 +74,5 @@ export function parseRelayRequest(input: unknown): RelayRequest {
 
   const data = encodeFunctionData({ abi: focusForwarderAbi, functionName: call.functionName, args: call.args } as Parameters<typeof encodeFunctionData>[0]);
   const approvesKey = call.functionName === "approveKeyAndAct" || call.functionName === "approveKeyWithSignature";
-  return { data, player, approvesKey, id: keccak256(data) };
+  return { data, player, approvesKey, needsVerified, id: keccak256(data) };
 }

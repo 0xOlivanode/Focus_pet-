@@ -7,6 +7,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { cn } from "@/lib/cn";
 import { toPlayerError } from "@/lib/errors";
 import { startEmailSignIn, type EmailSignIn, type EmailStep } from "@/lib/wallets/magic";
+import type { MagicKind } from "@/lib/wallets/types";
 import { useSession } from "@/providers/session";
 
 const LENGTH = 6;
@@ -24,10 +25,11 @@ const STEP: Record<EmailStep, { state: State; message?: string }> = {
   "link-expired": { state: "stuck", message: "That link has expired. Get a new code to continue." },
 };
 
-export function EmailCode({ email, onBack }: { email: string; onBack: () => void }) {
+export function EmailCode({ kind, email, onBack }: { kind: MagicKind; email: string; onBack: () => void }) {
   const { signIn } = useSession();
   const [state, setState] = useState<State>("sending");
   const [message, setMessage] = useState<string>();
+  const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [wait, setWait] = useState(RESEND_AFTER_SECONDS);
   const [round, setRound] = useState(0);
@@ -44,11 +46,14 @@ export function EmailCode({ email, onBack }: { email: string; onBack: () => void
     };
     (async () => {
       try {
-        const attempt = await startEmailSignIn(email, (step) => show(STEP[step].state, STEP[step].message));
+        const attempt = await startEmailSignIn(kind, email, (step) => {
+          if (step === "code-sent" && !over) setSent(true);
+          show(STEP[step].state, STEP[step].message);
+        });
         if (over) return attempt.cancel();
         current.current = attempt;
         await attempt.done;
-        if (!over) await signIn("magic");
+        if (!over) await signIn(kind);
       } catch (error) {
         if (!over) show("stuck", toPlayerError(error).message);
       }
@@ -58,7 +63,7 @@ export function EmailCode({ email, onBack }: { email: string; onBack: () => void
       current.current?.cancel();
       current.current = null;
     };
-  }, [email, round, signIn]);
+  }, [email, kind, round, signIn]);
 
   useEffect(() => {
     if (state === "asking") input.current?.focus();
@@ -81,6 +86,7 @@ export function EmailCode({ email, onBack }: { email: string; onBack: () => void
   }, []);
 
   const resend = () => {
+    setSent(false);
     setState("sending");
     setMessage(undefined);
     setCode("");
@@ -91,9 +97,9 @@ export function EmailCode({ email, onBack }: { email: string; onBack: () => void
   return (
     <div className="flex flex-col items-center text-center">
       <div className="mb-5 flex size-14 items-center justify-center rounded-2xl border border-line bg-raised text-gold"><Mail size={22} /></div>
-      <h1 className="text-2xl font-medium">Check your email</h1>
+      <h1 className="text-2xl font-medium">{state === "stuck" && !sent ? "No code sent" : "Check your email"}</h1>
       <p className="mt-2 text-sm leading-relaxed text-neutral-400">
-        {state === "sending" ? "Sending a code to" : state === "check-email" ? "New device? Tap the link we just sent to" : "We sent a 6-digit code to"}<br />
+        {state === "sending" ? "Sending a code to" : state === "check-email" ? "New device? Tap the link we just sent to" : sent ? "We sent a 6-digit code to" : "We couldn't send a code to"}<br />
         <span className="break-all font-medium text-white">{email}</span>
       </p>
 

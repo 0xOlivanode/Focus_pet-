@@ -13,6 +13,7 @@ import { isOutfit, type Outfit, type ShopItem } from "@/config/items";
 import { usePet } from "@/hooks/usePet";
 import { useWardrobe } from "@/hooks/useShop";
 import { useStored } from "@/hooks/useStored";
+import { useVerification } from "@/hooks/useVerification";
 import type { PlayerError } from "@/lib/errors";
 import type { Purchase } from "@/lib/game/actions";
 import { countFocus, type FocusTag } from "@/lib/game/focus-tags";
@@ -68,6 +69,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const { player } = useSession();
   const address = player?.address;
   const { run } = useTasks();
+  const { allowed } = useVerification();
   const client = usePublicClient() as PublicClient;
   const queryClient = useQueryClient();
   const { data: petState } = usePet(address);
@@ -151,7 +153,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   // Pick up what was left behind last time, once the pet is known. Anything that
   // would open the wallet waits for the player to tap the card on the home page.
-  const ready = !!petState?.pet;
+  const ready = !!petState?.pet && allowed;
   const latest = useRef(saveUnsaved);
   useEffect(() => { latest.current = saveUnsaved; }, [saveUnsaved]);
   useEffect(() => {

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { AccountButton } from "@/components/account/AccountButton";
 import { buttonClass } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useVerification } from "@/hooks/useVerification";
 import { cn } from "@/lib/cn";
 import { useSession } from "@/providers/session";
 import { DESTINATIONS, isOpenPage } from "./navigation";
@@ -13,6 +14,7 @@ import { TimerPill } from "./TimerPill";
 export function Navbar() {
   const path = usePathname();
   const { status, player } = useSession();
+  const { allowed } = useVerification();
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 h-(--header) border-b border-neutral-900 bg-black/90 backdrop-blur-md">
@@ -22,14 +24,17 @@ export function Navbar() {
           <img src="/focus-pet-logo.svg" alt="FocusPet" width={150} height={48} className="h-auto w-30 lg:w-42" />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center md:flex">
-          {DESTINATIONS.map(({ href, label }) => (
-            <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={cn("relative flex min-h-11 items-center px-3 font-outfit text-sm transition-colors lg:px-5", path === href ? "text-white" : "text-neutral-400 hover:text-white")}>
-              {label}
-              {path === href && <span aria-hidden className="absolute inset-x-3 bottom-1 h-px bg-gold lg:inset-x-5" />}
-            </Link>
-          ))}
-        </nav>
+        {/* Until they can play, every tab would lead to the same screen. */}
+        {allowed && (
+          <nav aria-label="Main" className="hidden items-center md:flex">
+            {DESTINATIONS.map(({ href, label }) => (
+              <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={cn("relative flex min-h-11 items-center px-3 font-outfit text-sm transition-colors lg:px-5", path === href ? "text-white" : "text-neutral-400 hover:text-white")}>
+                {label}
+                {path === href && <span aria-hidden className="absolute inset-x-3 bottom-1 h-px bg-gold lg:inset-x-5" />}
+              </Link>
+            ))}
+          </nav>
+        )}
 
         <div className="flex shrink-0 items-center gap-2">
           <TimerPill />

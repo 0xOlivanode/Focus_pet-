@@ -36,8 +36,8 @@ const SPIRITS = OUTFITS.filter((item) => item.slot === "spirit");
 const MEDALS = BADGES.slice(0, 12);
 
 const PLACES = [
-  ["Web", "Sign in with Google or your email. There's no wallet to set up, and we cover the network fees."],
-  ["Valora", "Open FocusPet inside Valora and use the wallet you have. Prices are in GoodDollars."],
+  ["Web", "Sign in with Google or your email and we cover the network fees, or use a wallet you already have. A free GoodDollar face check comes first."],
+  ["Valora", "Open FocusPet inside Valora and use the wallet you have, once GoodDollar has verified you. Prices are in GoodDollars."],
   ["MiniPay", "Open it in MiniPay and you're in. Prices are in dollars, paid with USDT."],
 ] as const;
 

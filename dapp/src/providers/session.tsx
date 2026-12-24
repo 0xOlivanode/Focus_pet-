@@ -7,9 +7,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAccount, useConfig } from "wagmi";
 import { connect, disconnect, reconnect } from "wagmi/actions";
 import type { Address } from "viem";
+import { celo } from "viem/chains";
 import { FORWARDER_ADDRESS, GASLESS } from "@/config/env";
 import type { Currency } from "@/lib/game/actions";
 import { forgetDeviceKey } from "@/lib/gasless/device-key";
+import { waitForBrowserWallet } from "@/lib/wallets/browser-wallets";
 import { detectMiniPay } from "@/lib/wallets/minipay";
 import { rememberSignIn, signedInWith } from "@/lib/wallets/session-hint";
 import { isWalletKind, type WalletKind } from "@/lib/wallets/types";
@@ -48,7 +50,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const connectorFor = useCallback((kind: WalletKind) => config.connectors.find((c) => c.id === kind)!, [config]);
 
   const signIn = useCallback(async (kind: WalletKind) => {
-    await connect(config, { connector: connectorFor(kind) });
+    // A browser wallet may be on another network, so ask it for Celo.
+    await connect(config, { connector: connectorFor(kind), ...(kind === "browser" && { chainId: celo.id }) });
     rememberSignIn(kind);
   }, [config, connectorFor]);
 
@@ -70,6 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     const kind = GASLESS ? signedInWith() : null;
     if (kind) {
+      if (kind === "browser") await waitForBrowserWallet();
       const restoring = reconnect(config, { connectors: [connectorFor(kind)] }).catch(() => {});
       // If it takes longer, the player can sign in again, or it may still finish.
       await Promise.race([restoring, wait(RESTORE_LIMIT_MS)]);

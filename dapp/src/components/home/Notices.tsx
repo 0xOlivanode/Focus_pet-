@@ -4,7 +4,9 @@ import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { ItemSheet } from "@/components/shop/ItemSheet";
 import { CARE, REVIVE, STREAK_REPAIR, type ShopItem } from "@/config/items";
+import { useFaceCheck } from "@/hooks/useFaceCheck";
 import { useNow } from "@/hooks/useNow";
+import { useVerification } from "@/hooks/useVerification";
 import { formatDuration, plural } from "@/lib/format";
 import { healthNow, LOW_HEALTH, petLabel, type Pet } from "@/lib/game/pet";
 import { useGame } from "@/providers/game";
@@ -26,11 +28,26 @@ function Notice({ image, title, children, action }: { image: string | null; titl
   );
 }
 
+const RENEW_WITHIN_SECONDS = 3 * 24 * 60 * 60;
+
+/** Without this, a face check that runs out would stop someone in the middle of a streak. */
+function RenewNotice({ until }: { until: number }) {
+  const { start, leaving } = useFaceCheck();
+  const day = new Date(until * 1000).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  return (
+    <Notice image={null} title="Verify again soon" action={<Button size="sm" loading={leaving} onClick={() => void start()}>Verify</Button>}>
+      Your GoodDollar face check runs out on {day}. Renew it now and keep your streak going.
+    </Notice>
+  );
+}
+
 /** The things that need the player, most pressing first. */
 export function Notices({ pet, repairableStreak }: { pet: Pet; repairableStreak: number }) {
   const now = useNow();
   const { unsaved, saveUnsaved } = useGame();
   const { task } = useTasks();
+  const { identity } = useVerification();
+  const endsSoon = identity?.until && !identity.linked && identity.until - now < RENEW_WITHIN_SECONDS ? identity.until : null;
   const [buying, setBuying] = useState<ShopItem | null>(null);
   const health = healthNow(pet, now);
   const waiting = unsaved.reduce((sum, session) => sum + session.seconds, 0);
@@ -56,6 +73,7 @@ export function Notices({ pet, repairableStreak }: { pet: Pet; repairableStreak:
         {health}% health left. Every session gives back 5%.
       </Notice>
     ),
+    endsSoon !== null && <RenewNotice key="renew" until={endsSoon} />,
   ].filter(Boolean);
 
   return (

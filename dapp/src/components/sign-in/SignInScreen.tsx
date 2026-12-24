@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { PetFigure } from "@/components/pet/PetFigure";
 import { AnimatePresence, motion } from "framer-motion";
 import { LegalFooter } from "@/components/layout/LegalFooter";
@@ -11,49 +11,19 @@ import { STAGES } from "@/lib/game/stages";
 import { notify } from "@/lib/notify";
 import { startGoogleSignIn, warmUpMagic } from "@/lib/wallets/magic";
 import { isValoraBrowser } from "@/lib/wallets/valora";
+import type { MagicKind } from "@/lib/wallets/types";
 import { EmailCode } from "./EmailCode";
+import { EmailForm } from "./EmailForm";
+import { GoodDropsEmail, GoodDropsLogo } from "./GoodDropsEmail";
 import { GoogleIcon } from "./GoogleIcon";
 import { ValoraConnect } from "./ValoraConnect";
+import { WalletPicker } from "./WalletPicker";
 
-type Step = { name: "choose" } | { name: "email"; email: string } | { name: "valora" };
-
-const looksLikeEmail = (value: string) => /^\S+@\S+\.\S{2,}$/.test(value);
+type Step = { name: "choose" } | { name: "email"; kind: MagicKind; email: string } | { name: "gooddrops" } | { name: "valora" } | { name: "wallet" };
 
 const Divider = () => (
   <div className="flex items-center gap-3 text-xs text-neutral-500"><span className="h-px flex-1 bg-neutral-800" />or<span className="h-px flex-1 bg-neutral-800" /></div>
 );
-
-function EmailForm({ onEmail }: { onEmail: (email: string) => void }) {
-  const [email, setEmail] = useState("");
-  const [problem, setProblem] = useState<string>();
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const address = email.trim().toLowerCase();
-    if (looksLikeEmail(address)) onEmail(address);
-    else setProblem("That email doesn't look right.");
-  };
-
-  return (
-    <form onSubmit={submit} noValidate>
-      <div className="flex items-center gap-1 rounded-full border border-line bg-surface p-1 transition-colors focus-within:border-neutral-500">
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => { setEmail(e.target.value); setProblem(undefined); }}
-          placeholder="you@email.com"
-          aria-label="Your email"
-          aria-invalid={!!problem}
-          autoComplete="email"
-          inputMode="email"
-          className="min-w-0 flex-1 bg-transparent px-4 text-base outline-none placeholder:text-neutral-600"
-        />
-        <Button type="submit" size="sm" disabled={!email}>Continue</Button>
-      </div>
-      {problem && <p role="alert" className="mt-2 text-sm text-red-300">{problem}</p>}
-    </form>
-  );
-}
 
 function GoogleButton() {
   const [leaving, setLeaving] = useState(false);
@@ -69,13 +39,15 @@ function GoogleButton() {
   return <Button className="w-full" loading={leaving} icon={<GoogleIcon />} onClick={google}>Continue with Google</Button>;
 }
 
-function MagicChoices({ onEmail }: { onEmail: (email: string) => void }) {
-  useEffect(warmUpMagic, []);
+function WebChoices({ onEmail, onGoodDrops, onWallet }: { onEmail: (email: string) => void; onGoodDrops: () => void; onWallet: () => void }) {
+  useEffect(() => warmUpMagic(), []);
   return (
     <div className="flex flex-col gap-4">
       <GoogleButton />
       <Divider />
       <EmailForm onEmail={onEmail} />
+      <Button variant="secondary" className="w-full" icon={<GoodDropsLogo />} onClick={onGoodDrops}>Continue with GoodDrops</Button>
+      <Button variant="ghost" size="sm" className="mx-auto" onClick={onWallet}>Use a wallet instead</Button>
     </div>
   );
 }
@@ -110,13 +82,13 @@ export function SignInScreen() {
   const [step, setStep] = useState<Step>({ name: "choose" });
   const [leftValora, setLeftValora] = useState(false);
   const back = () => setStep({ name: "choose" });
-  const toEmail = (email: string) => setStep({ name: "email", email });
+  const toEmail = (email: string) => setStep({ name: "email", kind: "magic", email });
   const viaValora = isValoraBrowser() && !!WALLETCONNECT_PROJECT_ID;
 
   const choices = () => {
     if (!GASLESS) return <OnlyInMiniPay />;
     if (viaValora) return <ValoraChoices onEmail={toEmail} onValora={() => setStep({ name: "valora" })} offerEmail={leftValora && !!MAGIC_KEY} />;
-    return MAGIC_KEY ? <MagicChoices onEmail={toEmail} /> : <OnlyInMiniPay />;
+    return MAGIC_KEY ? <WebChoices onEmail={toEmail} onGoodDrops={() => setStep({ name: "gooddrops" })} onWallet={() => setStep({ name: "wallet" })} /> : <OnlyInMiniPay />;
   };
 
   return (
@@ -124,8 +96,10 @@ export function SignInScreen() {
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-5 pt-8">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={step.name} initial={{ opacity: 0, x: step.name === "choose" ? -16 : 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-            {step.name === "email" && <EmailCode email={step.email} onBack={back} />}
+            {step.name === "email" && <EmailCode kind={step.kind} email={step.email} onBack={back} />}
+            {step.name === "gooddrops" && <GoodDropsEmail onEmail={(email) => setStep({ name: "email", kind: "gooddrops", email })} onBack={back} />}
             {step.name === "valora" && <ValoraConnect onBack={() => { setLeftValora(true); back(); }} />}
+            {step.name === "wallet" && <WalletPicker onBack={back} />}
             {step.name === "choose" && (
               <div className="text-center">
                 <div className="relative mx-auto mb-5 w-52">

@@ -1,19 +1,25 @@
 import { createConfig, fallback, http, injected } from "wagmi";
 import { celo } from "wagmi/chains";
 import { CELO_RPCS } from "@/config/rpc";
+import { chosenBrowserWallet } from "./browser-wallets";
 import { magicConnector } from "./magic";
 import { miniPayProvider } from "./minipay";
-import { valoraConnector } from "./valora";
+import { walletConnectConnector } from "./walletconnect";
 
 const miniPayConnector = injected({
   shimDisconnect: false,
   target: () => ({ id: "minipay", name: "MiniPay", provider: () => miniPayProvider() }),
 });
 
+const browserConnector = injected({
+  shimDisconnect: false,
+  target: () => ({ id: "browser", name: "Browser wallet", provider: () => chosenBrowserWallet()?.provider }),
+});
+
 export const wagmiConfig = createConfig({
   chains: [celo],
-  connectors: [miniPayConnector, magicConnector(), valoraConnector()],
-  // Only the three sign-ins above, not every wallet extension in the browser.
+  connectors: [miniPayConnector, magicConnector("magic", "Email or Google"), magicConnector("gooddrops", "GoodDrops"), walletConnectConnector("valora", "Valora"), browserConnector, walletConnectConnector("phone", "Your wallet")],
+  // The app lists wallet extensions itself, and only when someone asks for them.
   multiInjectedProviderDiscovery: false,
   // SessionProvider decides which wallet to bring back, so wagmi keeps nothing.
   storage: null,
