@@ -13,6 +13,9 @@ const SITE_URL = "https://focus-pet.xyz";
 const TITLE = "FocusPet | Focus, and watch it grow";
 const DESCRIPTION = "A focus timer with a pet that grows every time you finish a session. Hatch an egg, keep your streak and climb the leaderboard.";
 
+/** Telegram and others keep a picture for as long as its address stays the same. Raise the number whenever it changes. */
+const PREVIEW_IMAGE = "/api/og?v=2";
+
 export const viewport: Viewport = {
   themeColor: "#000000",
   width: "device-width",
@@ -30,16 +33,16 @@ export const metadata: Metadata = {
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
-    images: [{ url: "/api/og", width: 1200, height: 630, alt: "FocusPet" }],
+    images: [{ url: PREVIEW_IMAGE, width: 1200, height: 630, alt: "FocusPet" }],
     type: "website",
     url: SITE_URL,
     siteName: "FocusPet",
   },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/api/og"], creator: "@FocusPet" },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [PREVIEW_IMAGE], creator: "@FocusPet" },
   other: {
     "talentapp:project_verification": "858dc14ac0b79bd7e4c08daf20d423ad06a7b12bf81ec6d1c71d98f4187f74f27684f57b35ba49e566b83f0123302c20e02b1fc3ecd0291277535a34cc8bf4d8",
     "fc:frame": "vNext",
-    "fc:frame:image": `${SITE_URL}/api/og`,
+    "fc:frame:image": `${SITE_URL}${PREVIEW_IMAGE}`,
     "fc:frame:image:aspect_ratio": "1.91:1",
     "fc:frame:button:1": "🥚 Start focusing",
     "fc:frame:button:1:action": "link",
