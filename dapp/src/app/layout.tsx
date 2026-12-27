@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, DM_Sans, Outfit } from "next/font/google";
+import { PictureRetry } from "@/components/layout/PictureRetry";
 import { ReferralCapture } from "@/components/layout/ReferralCapture";
 import { APP_URL } from "@/config/env";
 import "./globals.css";
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${dmSans.variable} ${anton.variable} ${outfit.variable}`}>
       <body className="antialiased">
         <ReferralCapture />
+        <PictureRetry />
         {children}
       </body>
     </html>

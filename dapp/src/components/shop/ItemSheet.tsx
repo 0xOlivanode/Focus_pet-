@@ -9,35 +9,56 @@ import { Button } from "@/components/ui/Button";
 import { Meter } from "@/components/ui/Meter";
 import { Sheet } from "@/components/ui/Sheet";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { isOutfit, SPIRIT_LORE, type ShopItem } from "@/config/items";
+import { isOutfit, SPIRIT_LORE, type Outfit, type ShopItem } from "@/config/items";
+import { useUsdtAllowance } from "@/hooks/useAllowance";
 import { useBalance } from "@/hooks/useBalance";
 import { useNow } from "@/hooks/useNow";
 import { usePet } from "@/hooks/usePet";
 import { useShop, useWardrobe } from "@/hooks/useShop";
-import { formatMoney } from "@/lib/format";
+import { cn } from "@/lib/cn";
+import type { PlayerError } from "@/lib/errors";
+import { formatMoney, formatShortfall } from "@/lib/format";
 import type { Look, Price } from "@/lib/game/shop";
 import { priceOf, stateOf, stockLeft } from "@/lib/game/shop";
 import { EGG, stageFor } from "@/lib/game/stages";
+import { oneRequestPerTap } from "@/lib/wallets/types";
 import { useGame } from "@/providers/game";
 import { usePlayer } from "@/providers/session";
 import { ItemPicture } from "./ItemPicture";
 import { PriceTag } from "./PriceTag";
 
+/** Left over for the network fees of both steps, or of the last one. MiniPay takes them from the same USDT. */
+const FEES_FOR_BOTH = 10_000n; // $0.01
+const FEE_TO_PAY = 5_000n;
+
 function Checkout({ item, price, onDone }: { item: ShopItem; price: Price; onDone: () => void }) {
   const { address, currency } = usePlayer();
-  const { buy } = useGame();
+  const { allow, buy } = useGame();
+  const inDollars = currency === "USDT";
+  const { data: allowance, isError: allowanceFailed } = useUsdtAllowance(address, inDollars);
+  // Another node may still give the old answer for a moment, so remember it here.
+  const [allowed, setAllowed] = useState(0n);
   const { data: balance } = useBalance(address, currency);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string>();
-  const short = balance !== undefined && balance < price.amount;
+  const [problem, setProblem] = useState<PlayerError>();
+  const [steps, setSteps] = useState(false);
+  const mustAllow = inDollars && allowed < price.amount && (allowance ?? 0n) < price.amount;
+  const needed = price.amount + (!inDollars ? 0n : mustAllow ? FEES_FOR_BOTH : FEE_TO_PAY);
+  const short = balance !== undefined && balance < needed;
 
-  const pay = async () => {
+  const next = async () => {
     setBusy(true);
     setProblem(undefined);
-    const error = await buy(item, { itemId: item.id, price: price.amount, currency });
+    const error = mustAllow ? await allow(item, price.amount) : await buy(item, { itemId: item.id, price: price.amount, currency });
     setBusy(false);
-    if (!error) onDone();
-    else if (error.kind !== "cancelled") setProblem(error.message);
+    if (error) {
+      setProblem(error);
+    } else if (mustAllow) {
+      setAllowed(price.amount);
+      setSteps(true);
+    } else {
+      onDone();
+    }
   };
 
   return (
@@ -46,16 +67,25 @@ function Checkout({ item, price, onDone }: { item: ShopItem; price: Price; onDon
         <div><dt className="text-xs text-neutral-500">Price</dt><dd><PriceTag price={price} currency={currency} className="text-2xl" /></dd></div>
         <div className="text-right"><dt className="text-xs text-neutral-500">You have</dt><dd className="text-sm text-neutral-300 tabular-nums">{balance === undefined ? "…" : formatMoney(balance, currency)}</dd></div>
       </dl>
-      {problem && <p role="alert" className="text-sm text-red-300">{problem}</p>}
+      {problem && <p role="alert" className={cn("text-sm", problem.kind === "cancelled" ? "text-neutral-300" : "text-red-300")}>{problem.message}</p>}
+      {problem?.kind === "funds" && !short && <AddFunds />}
       {short ? (
         <>
-          <p className="text-sm text-neutral-300">You need {formatMoney(price.amount - balance, currency)} more for this.</p>
+          <p className="text-sm text-neutral-300">You need {formatShortfall(needed - balance, currency)} more for this{inDollars && balance >= price.amount && " and its small network fee"}.</p>
           <AddFunds />
         </>
       ) : (
         <>
-          <Button size="lg" loading={busy} onClick={() => void pay()}>Get {item.name}</Button>
-          {currency === "USDT" && <p className="text-center text-xs text-neutral-500">MiniPay may ask you to confirm twice: once to allow it, once to pay.</p>}
+          {inDollars && (mustAllow || steps) && (
+            <p role="status" className="text-center text-sm text-neutral-300">
+              {mustAllow
+                ? <><strong className="font-semibold text-gold-light">Step 1 of 2.</strong> Allow the payment. Nothing is charged yet.</>
+                : <><strong className="font-semibold text-gold-light">Step 2 of 2.</strong> Allowed. Now tap to pay and get it.</>}
+            </p>
+          )}
+          <Button size="lg" loading={busy || (inDollars && allowance === undefined && allowed === 0n && !allowanceFailed)} onClick={() => void next()}>
+            {mustAllow ? `Allow ${formatMoney(price.amount, currency)}` : inDollars ? `Pay ${formatMoney(price.amount, currency)}` : `Get ${item.name}`}
+          </Button>
         </>
       )}
     </div>
@@ -63,7 +93,7 @@ function Checkout({ item, price, onDone }: { item: ShopItem; price: Price; onDon
 }
 
 function ItemDetails({ item, onDone }: { item: ShopItem; onDone: () => void }) {
-  const { address, currency } = usePlayer();
+  const { address, currency, kind } = usePlayer();
   const { claim, wear } = useGame();
   const now = useNow();
   const { data: petState } = usePet(address);
@@ -74,6 +104,10 @@ function ItemDetails({ item, onDone }: { item: ShopItem; onDone: () => void }) {
   const outfit = isOutfit(item) ? item : null;
   const look: Look = outfit ? { ...wardrobe?.look, [outfit.slot]: outfit } : {};
   const worn = outfit !== null && wardrobe?.look[outfit.slot]?.id === item.id;
+  // Where every request needs its own tap, the old outfit comes off first.
+  const [takenOff, setTakenOff] = useState<string>();
+  const other = outfit && !worn ? wardrobe?.look[outfit.slot] : undefined;
+  const inTheWay = other && oneRequestPerTap(kind) && other.id !== takenOff ? other : null;
   const state = shop && wardrobe ? stateOf(item, shop, wardrobe, petState?.pet ?? null, now) : null;
   const left = stockLeft(item, shop);
 
@@ -82,6 +116,11 @@ function ItemDetails({ item, onDone }: { item: ShopItem; onDone: () => void }) {
     const ok = await work;
     setBusy(false);
     if (ok) onDone();
+  };
+  const takeOff = async (item: Outfit) => {
+    setBusy(true);
+    if (await wear(item, false)) setTakenOff(item.id);
+    setBusy(false);
   };
 
   return (
@@ -112,7 +151,9 @@ function ItemDetails({ item, onDone }: { item: ShopItem; onDone: () => void }) {
       ) : state.kind === "claim" && outfit ? (
         <Button size="lg" variant="gold" loading={busy} onClick={() => void doing(claim(outfit))}>Claim it, you earned it</Button>
       ) : state.kind === "owned" && outfit ? (
-        <Button size="lg" variant={worn ? "secondary" : "primary"} loading={busy} onClick={() => void doing(wear(outfit, !worn))}>{worn ? "Take it off" : "Put it on"}</Button>
+        inTheWay
+          ? <Button size="lg" loading={busy} onClick={() => void takeOff(inTheWay)}>Take off {inTheWay.name} first</Button>
+          : <Button size="lg" variant={worn ? "secondary" : "primary"} loading={busy} onClick={() => void doing(wear(outfit, !worn))}>{worn ? "Take it off" : "Put it on"}</Button>
       ) : state.kind === "locked" ? (
         <div className="rounded-2xl bg-raised p-4">
           <p className="flex items-center gap-2 text-sm font-semibold"><Lock size={14} className="text-gold" /> {state.unlock.label}</p>

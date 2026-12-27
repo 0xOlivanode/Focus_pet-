@@ -8,6 +8,7 @@ import toast, { type Toast } from "react-hot-toast";
 import { cn } from "@/lib/cn";
 import type { PlayerError } from "@/lib/errors";
 import { play } from "@/lib/sound";
+import { ADD_CASH_URL, miniPayProvider } from "@/lib/wallets/minipay";
 
 type Tone = "success" | "error" | "info";
 
@@ -93,6 +94,8 @@ function show(tone: Tone, title: string, options: NoticeOptions = {}): void {
   toast.custom((t) => <Notice t={t} tone={tone} title={title} options={options} />, { id: options.id, duration, removeDelay: 250 });
 }
 
+const ADD_CASH = { label: "Add cash", onClick: () => window.location.assign(ADD_CASH_URL) };
+
 export const notify = {
   success: (title: string, options?: NoticeOptions) => show("success", title, options),
   info: (title: string, options?: NoticeOptions) => show("info", title, options),
@@ -100,7 +103,7 @@ export const notify = {
   /** Changing your mind isn't an error, so it doesn't look like one. */
   problem(error: PlayerError, title: string, options?: NoticeOptions) {
     if (error.kind === "cancelled") show("info", error.message, { id: "cancelled" });
-    else show("error", title, { body: error.message, ...options });
+    else show("error", title, { body: error.message, ...(error.kind === "funds" && miniPayProvider() && { action: ADD_CASH }), ...options });
   },
 };
 

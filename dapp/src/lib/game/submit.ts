@@ -17,7 +17,7 @@ import { createDeviceKey, forgetDeviceKey, loadDeviceKey, saveDeviceKey, type De
 import { RelayError, sendToRelay } from "@/lib/gasless/relay-client";
 import { goodDollarPermitMessage, keyActionMessage, keyApprovalMessage } from "@/lib/gasless/typed-data";
 import type { PlayerWallet } from "@/lib/wallets/player-wallet";
-import { isMagicKind, paysOwnFees } from "@/lib/wallets/types";
+import { isMagicKind, oneRequestPerTap, paysOwnFees } from "@/lib/wallets/types";
 import {
   encodeFreeAction, encodeGoodDollarPayment, encodeLegacyFreeAction, encodeLegacyUsdtPurchase, encodePurchase, type FreeAction, type Purchase,
 } from "./actions";
@@ -44,9 +44,17 @@ const FEE_CURRENCY_GAS = 85_000n;
 const ALLOWANCE_CHECKS = 8;
 /** Used when gas can't be estimated. Covers a first session, the costliest action. */
 const FALLBACK_GAS = 600_000n;
+const FALLBACK_APPROVE_GAS = 100_000n;
+/** MiniPay has to hear from us soon after the tap, so on a slow connection we stop checking and ask. */
+const CHECK_BEFORE_ASKING_MS = 2_000;
 
 const deadline = () => Math.floor(Date.now() / 1000) + SIGNATURE_LIFE_SECONDS;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** `work`, or `otherwise` if it takes too long to still count as part of the player's tap. */
+export function whileTapCounts<T>(wallet: Pick<PlayerWallet, "kind">, work: Promise<T>, otherwise: T, ms = CHECK_BEFORE_ASKING_MS): Promise<T> {
+  return oneRequestPerTap(wallet.kind) ? Promise.race([work, wait(ms).then(() => otherwise)]) : work;
+}
 
 // ── Ordinary transactions ─────────────────────────────────────────────────────
 
@@ -61,14 +69,24 @@ async function confirmed(client: PublicClient, hash: Hash): Promise<TransactionR
   return receipt;
 }
 
+/** Also catches an action the contract would refuse, before the player pays for it. */
+async function estimateGas(context: SubmitContext, to: Address, data: Hex, fallback: bigint, retries = 2): Promise<bigint> {
+  try {
+    return await context.client.estimateGas({ account: context.wallet.player, to, data });
+  } catch (error) {
+    if (!/revert|allowance/i.test(String(error))) return fallback;
+    // This node may be a moment behind the one that saw the approval.
+    if (retries === 0 || !/allowance/i.test(String(error))) throw error;
+    await wait(500);
+    return estimateGas(context, to, data, fallback, retries - 1);
+  }
+}
+
 /** Sent and paid for by the player's own wallet. */
-export async function sendDirectly({ wallet, client, onStage, onSent }: SubmitContext, to: Address, data: Hex): Promise<TransactionReceipt> {
+export async function sendDirectly(context: SubmitContext, to: Address, data: Hex, fallbackGas = FALLBACK_GAS): Promise<TransactionReceipt> {
+  const { wallet, client, onStage, onSent } = context;
   onStage("preparing");
-  // Also catches an action the contract would refuse, before the player pays for it.
-  const estimate = await client.estimateGas({ account: wallet.player, to, data }).catch((error: unknown) => {
-    if (/revert/i.test(String(error))) throw error;
-    return FALLBACK_GAS;
-  });
+  const estimate = await whileTapCounts(wallet, estimateGas(context, to, data, fallbackGas), fallbackGas);
   // Email and Google wallets never ask.
   onStage(isMagicKind(wallet.kind) ? "saving" : "confirming");
   const gas = (estimate * 125n) / 100n + FEE_CURRENCY_GAS;
@@ -189,13 +207,14 @@ export const isSilent = (wallet: Pick<PlayerWallet, "kind">): boolean => FORWARD
  */
 export async function allowUsdt(context: SubmitContext, price: bigint): Promise<void> {
   const { wallet, client } = context;
-  const isAllowed = async () => (await client.readContract({
+  // Not knowing is no reason to stop: allowing it again does no harm.
+  const isAllowed = () => client.readContract({
     address: USDT_ADDRESS, abi: erc20Abi, functionName: "allowance", args: [wallet.player, CONTRACT_ADDRESS],
-  })) >= price;
-  if (await isAllowed()) return;
-  await sendDirectly(context, USDT_ADDRESS, encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [CONTRACT_ADDRESS, price] }));
+  }).then((allowed) => allowed >= price, () => false);
+  if (await whileTapCounts(wallet, isAllowed(), false, 1_000)) return;
+  await sendDirectly(context, USDT_ADDRESS, encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [CONTRACT_ADDRESS, price] }), FALLBACK_APPROVE_GAS);
   // The payment is checked before it's sent, maybe by a node that is a moment behind.
-  for (let i = 0; i < ALLOWANCE_CHECKS && !(await isAllowed()); i++) await wait(1_000);
+  for (let i = 0; i < ALLOWANCE_CHECKS && !(await whileTapCounts(wallet, isAllowed(), false)); i++) await wait(1_000);
 }
 
 export async function submitPurchase(context: SubmitContext, purchase: Purchase): Promise<TransactionReceipt> {

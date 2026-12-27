@@ -14,6 +14,12 @@ export function formatMoney(amount: bigint, currency: Currency): string {
   return `${value.toLocaleString("en-US", { maximumFractionDigits: 2 })} G$`;
 }
 
+/** What someone still needs, rounded up to a cent so it's never too little. */
+export function formatShortfall(amount: bigint, currency: Currency): string {
+  const cent = 10n ** BigInt(DECIMALS[currency] - 2);
+  return formatMoney(((amount + cent - 1n) / cent) * cent, currency);
+}
+
 /** For small places: "$12.50", "1,380 G$", "12.4K G$". */
 export function formatMoneyShort(amount: bigint, currency: Currency): string {
   const value = toNumber(amount, currency);

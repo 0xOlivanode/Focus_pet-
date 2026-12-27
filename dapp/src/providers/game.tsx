@@ -15,7 +15,7 @@ import { useWardrobe } from "@/hooks/useShop";
 import { useStored } from "@/hooks/useStored";
 import { useVerification } from "@/hooks/useVerification";
 import { DAILY_CLAIM_QUERY } from "@/lib/daily-claim";
-import type { PlayerError } from "@/lib/errors";
+import { NEEDS_TAP, type PlayerError } from "@/lib/errors";
 import { formatMoney } from "@/lib/format";
 import type { Purchase } from "@/lib/game/actions";
 import { claimDailyG } from "@/lib/game/claim-daily";
@@ -24,11 +24,12 @@ import {
   addUnsavedSession, adoptOldSession, isTooOld, markSessionSent, OUTBOX_KEY, removeUnsavedSession, unsavedSessions, type PendingSession,
 } from "@/lib/game/outbox";
 import { readReward, type Reward } from "@/lib/game/reward";
-import { allowUsdt, isSilent, revokeAllDevices, submitFreeAction, submitPurchase, type SubmitContext } from "@/lib/game/submit";
+import { allowUsdt, isSilent, revokeAllDevices, submitFreeAction, submitPurchase, type SubmitContext, whileTapCounts } from "@/lib/game/submit";
 import { notify } from "@/lib/notify";
 import { findReferrer, saveInviter } from "@/lib/referral";
 import { registerPlayer } from "@/lib/register";
 import { play, prepareSounds } from "@/lib/sound";
+import { oneRequestPerTap } from "@/lib/wallets/types";
 import { useSession } from "./session";
 import { useTasks } from "./tasks";
 
@@ -41,6 +42,8 @@ interface Game {
   claim: (item: Outfit) => Promise<boolean>;
   /** Take today's free G$ from GoodDollar. */
   claimDaily: () => Promise<boolean>;
+  /** Paying in USDT takes two steps, each from its own tap: allow the payment, then buy. */
+  allow: (item: ShopItem, price: bigint) => Promise<PlayerError | null>;
   buy: (item: ShopItem, purchase: Purchase) => Promise<PlayerError | null>;
   signOutDevices: () => Promise<boolean>;
   /** A focus session is over: keep it safe, then save it. */
@@ -94,11 +97,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   /** How a session sent earlier turned out, for when the app closed too soon to see. */
   const checkSent = useCallback(async (session: PendingSession): Promise<TransactionReceipt | "waiting" | null> => {
-    if (!session.sent) return null;
-    const receipt = await client.getTransactionReceipt({ hash: session.sent.hash }).catch(() => null);
+    if (!session.sent || !player) return null;
+    const receipt = await whileTapCounts(player, client.getTransactionReceipt({ hash: session.sent.hash }).catch(() => null), null, 1_500);
     if (receipt) return receipt.status === "success" ? receipt : null;
     return Date.now() - session.sent.at < GIVE_UP_ON_SENT_MS ? "waiting" : null;
-  }, [client]);
+  }, [client, player]);
 
   const xp = useRef(0);
   useEffect(() => { xp.current = petState?.pet?.xp ?? 0; }, [petState]);
@@ -120,10 +123,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
       if (error.code === "SessionOverlapsAnother" && Date.now() - session.finishedAt > CLOCK_SLACK_MS) {
         removeUnsavedSession(session.id);
         notify.info("Already counted", { body: "That focus time was saved before.", id: "session" });
-      } else if (error.kind === "cancelled") {
+      } else if (error.kind === "cancelled" || error.code === NEEDS_TAP) {
         notify.info("Session not saved yet", { body: "It's safe on this device. Save it when you're ready.", id: "session" });
       } else {
-        notify.error("Couldn't save your session", { body: `${error.message} It's safe on this device.`, id: "session" });
+        notify.problem(error, "Couldn't save your session", { body: `${error.message} It's safe on this device.`, id: "session" });
       }
       return false;
     }
@@ -139,16 +142,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const saving = useRef(false);
   const saveUnsaved = useCallback(async () => {
-    if (!address || saving.current) return;
+    if (!player || saving.current) return;
     saving.current = true;
     try {
-      for (const session of unsavedSessions(address)) {
-        if (!(await saveSession(session))) break;
+      for (const session of unsavedSessions(player.address)) {
+        if (!(await saveSession(session)) || oneRequestPerTap(player.kind)) break;
       }
     } finally {
       saving.current = false;
     }
-  }, [address, saveSession]);
+  }, [player, saveSession]);
 
   const finishSession = useCallback((seconds: number, finishedAt: number, tag: FocusTag | null) => {
     if (!address || isTooOld(finishedAt)) return;
@@ -186,7 +189,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const hatch = useCallback(async () => {
     if (!address) return false;
     const outcome = await run("hatch", async (context) => {
-      const referrer = await findReferrer(context.client, address);
+      const referrer = await whileTapCounts(context.wallet, findReferrer(context.client, address), undefined, 1_500);
       return submitFreeAction(context, { type: "hatch", referrer });
     });
     // Already hatched on another device: just show it.
@@ -209,10 +212,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return null;
   }, [refresh, run]);
 
-  /** Only one item shows in each slot, so the old one comes off when a new one goes on. */
+  /** Only one item shows in each slot, so the old one comes off when a new one goes on. In MiniPay that is a tap of its own. */
   const swap = useCallback(async (context: SubmitContext, item: Outfit, on: boolean) => {
     const worn = wardrobe?.look[item.slot];
-    if (on && worn && worn.id !== item.id) await submitFreeAction(context, { type: "toggle", itemId: worn.id });
+    if (on && worn && worn.id !== item.id && !oneRequestPerTap(context.wallet.kind)) await submitFreeAction(context, { type: "toggle", itemId: worn.id });
     return submitFreeAction(context, { type: "toggle", itemId: item.id });
   }, [wardrobe]);
 
@@ -264,11 +267,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return true;
   }, [refresh, run]);
 
+  const allow = useCallback(async (item: ShopItem, price: bigint) => {
+    const outcome = await run("allow", (context) => allowUsdt(context, price), { itemId: item.id });
+    void refresh();
+    return outcome.ok ? null : failed(outcome.error);
+  }, [refresh, run]);
+
   const buy = useCallback(async (item: ShopItem, purchase: Purchase) => {
-    if (purchase.currency === "USDT") {
-      const allowed = await run("allow", (context) => allowUsdt(context, purchase.price), { itemId: item.id });
-      if (!allowed.ok) return failed(allowed.error);
-    }
     const outcome = await run("purchase", (context) => submitPurchase(context, purchase), { itemId: item.id });
     void refresh(); // the price or stock may be why it failed
     if (!outcome.ok) return failed(outcome.error);
@@ -286,8 +291,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [run]);
 
   const game = useMemo<Game>(
-    () => ({ hatch, saveNames, wear, claim, claimDaily, buy, signOutDevices, finishSession, rewardOpen: reward !== null, unsaved, saveUnsaved }),
-    [hatch, saveNames, wear, claim, claimDaily, buy, signOutDevices, finishSession, reward, unsaved, saveUnsaved],
+    () => ({ hatch, saveNames, wear, claim, claimDaily, allow, buy, signOutDevices, finishSession, rewardOpen: reward !== null, unsaved, saveUnsaved }),
+    [hatch, saveNames, wear, claim, claimDaily, allow, buy, signOutDevices, finishSession, reward, unsaved, saveUnsaved],
   );
   return (
     <GameContext value={game}>

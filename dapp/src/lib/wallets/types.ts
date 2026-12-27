@@ -17,5 +17,11 @@ export const isMagicKind = (kind: WalletKind): kind is MagicKind => kind === "ma
 /** Only people who sign in by email or Google have their network fees paid for them. */
 export const paysOwnFees = (kind: WalletKind): boolean => !isMagicKind(kind);
 
+/**
+ * MiniPay only accepts a transaction that comes straight from a tap, so a second
+ * one can't follow by itself. Anything that takes two needs two taps.
+ */
+export const oneRequestPerTap = (kind: WalletKind): boolean => kind === "minipay";
+
 /** MiniPay checks its own users. Everyone else has to be verified by GoodDollar. */
 export const needsVerification = (kind: WalletKind): boolean => kind !== "minipay";
