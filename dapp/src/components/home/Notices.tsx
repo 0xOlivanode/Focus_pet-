@@ -9,8 +9,11 @@ import { useFaceCheck } from "@/hooks/useFaceCheck";
 import { useNow } from "@/hooks/useNow";
 import { useVerification } from "@/hooks/useVerification";
 import { formatDuration, formatMoney, plural } from "@/lib/format";
+import { hasOldFunction } from "@/lib/game/actions";
+import { oldFunctionsOnly } from "@/lib/wallets/types";
 import { healthNow, LOW_HEALTH, petLabel, type Pet } from "@/lib/game/pet";
 import { useGame } from "@/providers/game";
+import { usePlayer } from "@/providers/session";
 import { useTasks } from "@/providers/tasks";
 
 const GOLDEN_APPLE = CARE.find((item) => item.id === "SUPER_FOOD")!;
@@ -48,6 +51,7 @@ export function Notices({ pet, repairableStreak }: { pet: Pet; repairableStreak:
   const { unsaved, saveUnsaved, claimDaily } = useGame();
   const { data: daily } = useDailyClaim();
   const { task } = useTasks();
+  const { kind } = usePlayer();
   const { identity } = useVerification();
   const endsSoon = identity?.until && !identity.linked && identity.until - now < RENEW_WITHIN_SECONDS ? identity.until : null;
   const [buying, setBuying] = useState<ShopItem | null>(null);
@@ -65,7 +69,8 @@ export function Notices({ pet, repairableStreak }: { pet: Pet; repairableStreak:
         Nothing is lost. Focus to slowly bring back health, or revive now.
       </Notice>
     ),
-    repairableStreak > 0 && (
+    // There is no older function for this one, so MiniPay would refuse it.
+    repairableStreak > 0 && (!oldFunctionsOnly(kind) || hasOldFunction(STREAK_REPAIR)) && (
       <Notice key="repair" image={STREAK_REPAIR.image} title={`Your ${plural(repairableStreak, "day").replace(/ days?$/, "-day")} streak can be saved`} action={<Button size="sm" onClick={() => setBuying(STREAK_REPAIR)}>Repair</Button>}>
         You have three days from the session after you missed.
       </Notice>

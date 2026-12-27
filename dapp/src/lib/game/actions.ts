@@ -1,4 +1,5 @@
 // Everything a player can do in the contract, and the call each one becomes.
+import { isOutfit, type ShopItem } from "@/config/items";
 import { encodeAbiParameters, encodeFunctionData, parseAbi, zeroAddress, type Address, type Hex } from "viem";
 import { focusPetAbi } from "@/config/abi/focus-pet";
 import { CONTRACT_ADDRESS } from "@/config/contracts";
@@ -70,6 +71,9 @@ const LEGACY_USDT_PURCHASES = {
   SHIELD: "buyShieldWithUSDT",
   REVIVE: "revivePetWithUSDT",
 } as const;
+
+/** The old functions sell outfits and the first power-ups. Nothing else can be bought through them. */
+export const hasOldFunction = (item: ShopItem): boolean => isOutfit(item) || item.id in LEGACY_USDT_PURCHASES;
 
 export function encodeLegacyUsdtPurchase({ itemId, price }: Purchase): Hex {
   if (itemId in LEGACY_USDT_PURCHASES) {

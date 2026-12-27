@@ -29,7 +29,7 @@ import { notify } from "@/lib/notify";
 import { findReferrer, saveInviter } from "@/lib/referral";
 import { registerPlayer } from "@/lib/register";
 import { play, prepareSounds } from "@/lib/sound";
-import { oneRequestPerTap } from "@/lib/wallets/types";
+import { oldFunctionsOnly, oneRequestPerTap } from "@/lib/wallets/types";
 import { useSession } from "./session";
 import { useTasks } from "./tasks";
 
@@ -187,13 +187,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
   // ── Everything else ─────────────────────────────────────────────────────────
 
   const hatch = useCallback(async () => {
-    if (!address) return false;
+    if (!player || !address) return false;
     const outcome = await run("hatch", async (context) => {
-      const referrer = await whileTapCounts(context.wallet, findReferrer(context.client, address), undefined, 1_500);
+      // The old way to hatch can't record who invited them.
+      const referrer = oldFunctionsOnly(context.wallet.kind) ? undefined : await findReferrer(context.client, address);
       return submitFreeAction(context, { type: "hatch", referrer });
     });
     // Already hatched on another device: just show it.
-    const done = outcome.ok || outcome.error.code === "AlreadyHaveAPet";
+    const done = outcome.ok || outcome.error.code === "AlreadyHaveAPet" || (oldFunctionsOnly(player.kind) && outcome.error.code === "InvalidSessionLength");
     if (done) {
       play("hatch");
       await refresh();
@@ -201,7 +202,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       notify.problem(outcome.error, "Your egg isn't ready yet");
     }
     return done;
-  }, [address, refresh, run]);
+  }, [address, player, refresh, run]);
 
   const saveNames = useCallback(async (username: string, petName: string) => {
     const outcome = await run("names", (context) => submitFreeAction(context, { type: "names", username, petName }));

@@ -6,10 +6,12 @@ import { APP_URL } from "@/config/env";
 import { cn } from "@/lib/cn";
 import { inviteLink } from "@/lib/referral";
 import { share } from "@/lib/share";
+import { oldFunctionsOnly } from "@/lib/wallets/types";
 import { usePlayer } from "@/providers/session";
 
 export function InviteCard({ className }: { className?: string }) {
-  const { address } = usePlayer();
+  const { address, kind } = usePlayer();
+  if (oldFunctionsOnly(kind)) return null; // eggs hatched there can't record who invited them
   return (
     <section className={cn("flex flex-wrap items-center gap-4 rounded-[2rem] border border-line bg-surface p-5 sm:px-7", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- already the right size */}

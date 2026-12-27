@@ -56,8 +56,8 @@ export function Guide() {
         <p>At zero, your pet turns to stone with one ember still glowing. You never lose XP or items. Keep focusing to bring it back slowly, or wake it with an elixir.</p>
       </Chapter>
 
-      <Chapter title="Power-ups" picture={<div className="flex gap-3"><Art src={pick("ENERGY_DRINK").image!} className="w-24" /><Art src={pick("v2_pw_cryo").image!} className="w-24" /><Art src={pick("SHIELD").image!} className="w-24" /></div>}>
-        <p>Overdrive and Fusion Core double your XP. The Cryo Pod freezes your pet&apos;s health while you&apos;re away. Time Out does that and guards your streak as well.</p>
+      <Chapter title="Power-ups" picture={<div className="flex gap-3"><Art src={pick("ENERGY_DRINK").image!} className="w-24" /><Art src={pick(dollars ? "SUPER_FOOD" : "v2_pw_cryo").image!} className="w-24" /><Art src={pick("SHIELD").image!} className="w-24" /></div>}>
+        {dollars ? <p>Food brings back health, Overdrive doubles your XP for a day, and a shield guards your streak.</p> : <p>Overdrive and Fusion Core double your XP. The Cryo Pod freezes your pet&apos;s health while you&apos;re away. Time Out does that and guards your streak as well.</p>}
         <p>They add up: buying a second one makes the first last longer.</p>
       </Chapter>
 
@@ -74,7 +74,7 @@ export function Guide() {
       </Chapter>
 
       <Chapter title="Play with friends" picture={<Art src="/items/shield-trio.webp" className="w-40" />}>
-        <p>Invite someone from the home page. When they reach a 3-day streak, you both get a shield.</p>
+        {!dollars && <p>Invite someone from the home page. When they reach a 3-day streak, you both get a shield.</p>}
         <p>The weekly leaderboard starts again every Monday, so anyone can win it.</p>
       </Chapter>
 

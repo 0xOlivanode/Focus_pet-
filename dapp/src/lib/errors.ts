@@ -95,7 +95,7 @@ function walk(error: unknown): { codes: Set<number>; text: string } {
 /** 4001 is the standard "user said no"; MiniPay uses -32604. */
 const CANCEL_CODES = [4001, -32604, 5000];
 
-/** MiniPay turns down a request that doesn't come straight from a tap. */
+/** MiniPay turns down a request that doesn't come from a tap, or a contract function it doesn't know. */
 export const NEEDS_TAP = "NEEDS_TAP";
 
 export function toPlayerError(error: unknown): PlayerError {
@@ -103,7 +103,7 @@ export function toPlayerError(error: unknown): PlayerError {
   console.error("[FocusPet]", error);
 
   const { codes, text } = walk(error);
-  if (/permission denied/i.test(text)) return new PlayerError("rejected", "Your wallet needs one more tap. Please try again.", NEEDS_TAP);
+  if (/permission denied/i.test(text)) return new PlayerError("rejected", "Your wallet didn't allow this. Nothing was charged.", NEEDS_TAP);
   if (/allowance/i.test(text)) return new PlayerError("busy", "The payment you allowed hasn't arrived yet. Try again in a few seconds. Nothing was charged.");
   if (CANCEL_CODES.some((c) => codes.has(c)) || /user (rejected|denied|cancell?ed)|rejected by user|request rejected/i.test(text)) {
     return new PlayerError("cancelled", "Cancelled. Nothing was changed.");

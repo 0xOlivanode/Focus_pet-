@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Address, PublicClient } from "viem";
+import { toFunctionSelector, type Address, type PublicClient } from "viem";
+import { ALL_ITEMS } from "@/config/items";
+import { hasOldFunction } from "@/lib/game/actions";
 import { formatShortfall } from "@/lib/format";
-import { allowUsdt, sendDirectly, type SubmitContext } from "@/lib/game/submit";
+import { allowUsdt, sendDirectly, submitFreeAction, submitPurchase, type SubmitContext } from "@/lib/game/submit";
 import type { WalletKind } from "@/lib/wallets/types";
 
 const ME: Address = "0x00000000000000000000000000000000000000Aa";
@@ -71,4 +73,23 @@ it("says enough when someone needs more", () => {
   expect(formatShortfall(1n, "USDT")).toBe("$0.01");
   expect(formatShortfall(10_000n, "USDT")).toBe("$0.01");
   expect(formatShortfall(10_001n, "USDT")).toBe("$0.02");
+});
+
+describe("which contract functions a wallet is sent", () => {
+  const sentBy = async (kind: WalletKind) => {
+    const data: string[] = [];
+    const { context } = setup(kind, { estimateGas: async () => 1n });
+    context.wallet.sendTransaction = async (tx) => { data.push(tx.data.slice(0, 10)); return "0x12"; };
+    await submitFreeAction(context, { type: "hatch" });
+    await submitPurchase(context, { itemId: "REVIVE", price: 250_000n, currency: "USDT" });
+    await submitPurchase(context, { itemId: "v2_bucket", price: 900_000n, currency: "USDT" });
+    return data;
+  };
+  it("MiniPay isn't offered what they can't sell", () => {
+    const hidden = ALL_ITEMS.filter((item) => !hasOldFunction(item)).map((item) => item.id);
+    expect(hidden).toEqual(["v2_pw_week", "v2_pw_trio", "v2_pw_cryo", "v2_pw_away", "v2_pw_exam", "STREAK_REPAIR"]);
+  });
+  it("MiniPay only gets the ones it knows", async () => {
+    expect(await sentBy("minipay")).toEqual(["focusSession(uint256)", "revivePetWithUSDT()", "buyCosmeticWithUSDT(string,uint256)"].map(toFunctionSelector));
+  });
 });

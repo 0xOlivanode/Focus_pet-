@@ -17,7 +17,7 @@ import { createDeviceKey, forgetDeviceKey, loadDeviceKey, saveDeviceKey, type De
 import { RelayError, sendToRelay } from "@/lib/gasless/relay-client";
 import { goodDollarPermitMessage, keyActionMessage, keyApprovalMessage } from "@/lib/gasless/typed-data";
 import type { PlayerWallet } from "@/lib/wallets/player-wallet";
-import { isMagicKind, oneRequestPerTap, paysOwnFees } from "@/lib/wallets/types";
+import { isMagicKind, oldFunctionsOnly, oneRequestPerTap, paysOwnFees } from "@/lib/wallets/types";
 import {
   encodeFreeAction, encodeGoodDollarPayment, encodeLegacyFreeAction, encodeLegacyUsdtPurchase, encodePurchase, type FreeAction, type Purchase,
 } from "./actions";
@@ -177,7 +177,7 @@ function explain(error: unknown): unknown {
 export async function submitFreeAction(context: SubmitContext, action: FreeAction): Promise<TransactionReceipt> {
   const { wallet, onStage } = context;
   const forwarder = FORWARDER_ADDRESS;
-  if (!forwarder) return sendDirectly(context, CONTRACT_ADDRESS, encodeLegacyFreeAction(action));
+  if (!forwarder || oldFunctionsOnly(wallet.kind)) return sendDirectly(context, CONTRACT_ADDRESS, encodeLegacyFreeAction(action));
 
   const data = encodeFreeAction(action);
   if (paysOwnFees(wallet.kind)) return sendDirectly(context, CONTRACT_ADDRESS, data);
@@ -220,7 +220,7 @@ export async function allowUsdt(context: SubmitContext, price: bigint): Promise<
 export async function submitPurchase(context: SubmitContext, purchase: Purchase): Promise<TransactionReceipt> {
   const { wallet } = context;
   if (purchase.currency === "USDT") {
-    const encode = FORWARDER_ADDRESS ? encodePurchase : encodeLegacyUsdtPurchase;
+    const encode = FORWARDER_ADDRESS && !oldFunctionsOnly(wallet.kind) ? encodePurchase : encodeLegacyUsdtPurchase;
     return sendDirectly(context, CONTRACT_ADDRESS, encode(purchase, wallet.player));
   }
   const forwarder = FORWARDER_ADDRESS;

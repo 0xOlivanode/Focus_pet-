@@ -15,9 +15,11 @@ import { usePet } from "@/hooks/usePet";
 import { useShop, useWardrobe } from "@/hooks/useShop";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
+import { hasOldFunction } from "@/lib/game/actions";
 import { SLOTS, type Slot } from "@/lib/game/look";
 import { isListed, priceOf, stateOf, stockLeft, type ItemState } from "@/lib/game/shop";
 import { EGG, stageFor } from "@/lib/game/stages";
+import { oldFunctionsOnly } from "@/lib/wallets/types";
 import { usePlayer } from "@/providers/session";
 import { ItemCard } from "./ItemCard";
 import { ItemSheet } from "./ItemSheet";
@@ -35,7 +37,7 @@ const ORDER: Record<ItemState["kind"], number> = { claim: 0, buy: 1, locked: 2, 
 const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4";
 
 export function Shop() {
-  const { address, currency } = usePlayer();
+  const { address, currency, kind } = usePlayer();
   const router = useRouter();
   const params = useSearchParams();
   const now = useNow(60);
@@ -60,10 +62,10 @@ export function Shop() {
   const items = useMemo(() => {
     if (!shop || !wardrobe || !petState) return null;
     const all: readonly ShopItem[] = closet ? OUTFITS.filter((item) => wardrobe.owned.has(item.id)) : aisle === "power" ? CARE : OUTFITS.filter((item) => item.slot === aisle);
-    const listed = all.filter((item) => closet || isListed(item, shop)).map((item) => ({ item, state: stateOf(item, shop, wardrobe, pet, now) }));
+    const listed = all.filter((item) => closet || (isListed(item, shop) && (!oldFunctionsOnly(kind) || hasOldFunction(item)))).map((item) => ({ item, state: stateOf(item, shop, wardrobe, pet, now) }));
     // Power-ups keep their order: health comes and goes, and cards shouldn't jump.
     return closet || aisle === "power" ? listed : listed.sort((a, b) => ORDER[a.state.kind] - ORDER[b.state.kind]);
-  }, [aisle, closet, now, pet, petState, shop, wardrobe]);
+  }, [aisle, closet, kind, now, pet, petState, shop, wardrobe]);
 
   const failed = !items && (shopQuery.isError || wardrobeQuery.isError);
   const discount = currency === "USDT" && shop?.discount && now < shop.discount.endsAt ? shop.discount : null;

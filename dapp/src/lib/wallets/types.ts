@@ -18,6 +18,12 @@ export const isMagicKind = (kind: WalletKind): kind is MagicKind => kind === "ma
 export const paysOwnFees = (kind: WalletKind): boolean => !isMagicKind(kind);
 
 /**
+ * MiniPay answers "Permission denied" to contract functions it doesn't know. The
+ * ones FocusPet had before Season 2 go through, so its players use those.
+ */
+export const oldFunctionsOnly = (kind: WalletKind): boolean => kind === "minipay";
+
+/**
  * MiniPay only accepts a transaction that comes straight from a tap, so a second
  * one can't follow by itself. Anything that takes two needs two taps.
  */
