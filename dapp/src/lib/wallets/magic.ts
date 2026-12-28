@@ -6,13 +6,13 @@
 import { createConnector } from "wagmi";
 import { getAddress, type Address, type EIP1193Provider } from "viem";
 import { celo } from "viem/chains";
-import { GOODDROPS_MAGIC_KEY, MAGIC_KEY } from "@/config/env";
+import { BLOCKSLIDE_MAGIC_KEY, GOODDROPS_MAGIC_KEY, MAGIC_KEY } from "@/config/env";
 import { CELO_RPCS } from "@/config/rpc";
 import { PlayerError } from "@/lib/errors";
 import { signedInWith } from "./session-hint";
 import type { MagicKind } from "./types";
 
-const KEYS: Record<MagicKind, string | null> = { magic: MAGIC_KEY, gooddrops: GOODDROPS_MAGIC_KEY };
+const KEYS: Record<MagicKind, string | null> = { magic: MAGIC_KEY, gooddrops: GOODDROPS_MAGIC_KEY, blockslide: BLOCKSLIDE_MAGIC_KEY };
 
 /** Google only accepts an exact address, so everyone comes back to this page. */
 export const GOOGLE_CALLBACK_PATH = "/auth/callback";

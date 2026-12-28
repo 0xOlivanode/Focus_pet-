@@ -29,7 +29,7 @@ const CLAUSES: readonly Clause[] = [
     title: "Companies that help us",
     body: (
       <ul>
-        <li>Magic signs you in by email or Google and looks after that wallet. Magic receives your email address. We don&apos;t store it. If you continue with GoodDrops, you sign in to the wallet Magic keeps for you there.</li>
+        <li>Magic signs you in by email or Google and looks after that wallet. Magic receives your email address. We don&apos;t store it. If you continue with GoodDrops or BlockSlide, you sign in to the wallet Magic keeps for you there.</li>
         <li>GoodDollar checks that you&apos;re a real person before you play on the web or in Valora. That happens on its own site, with your camera. We only learn whether your wallet is verified. We never see your face.</li>
         <li>MiniPay, Valora and other wallets have their own privacy policies. WalletConnect links the web app to wallet apps.</li>
         <li>Vercel hosts the app, Supabase our database and Upstash the &quot;session complete&quot; reminders. Goldsky and public Celo nodes read public blockchain data for us.</li>

@@ -59,8 +59,8 @@ describe("the face check link", () => {
 describe("who has to be verified", () => {
   it("everyone outside MiniPay", () => {
     expect(needsVerification("minipay")).toBe(false);
-    for (const kind of ["magic", "gooddrops", "valora", "browser", "phone"] as const) expect(needsVerification(kind)).toBe(true);
-    for (const kind of ["magic", "gooddrops"] as const) expect(paysOwnFees(kind)).toBe(false);
+    for (const kind of ["magic", "gooddrops", "blockslide", "valora", "browser", "phone"] as const) expect(needsVerification(kind)).toBe(true);
+    for (const kind of ["magic", "gooddrops", "blockslide"] as const) expect(paysOwnFees(kind)).toBe(false);
   });
   it("the gas server asks for every free action, except signing out lost devices", () => {
     const calls = parseAbi(["function focusSession(uint256 minutes_)", "function revokeKeys()"]);

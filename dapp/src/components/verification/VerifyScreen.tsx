@@ -41,7 +41,7 @@ function OtherWallet({ kind }: { kind: WalletKind }) {
     <p className="mt-6 rounded-2xl border border-line bg-surface p-4 text-left text-sm leading-relaxed text-neutral-400">
       <span className="text-white">Verified with GoodDollar before?</span>{" "}
       It allows one wallet per person, and says it found your twin if you try another. Play with the wallet you verified:{" "}
-      {kind === "valora" ? "open FocusPet in your browser and sign in with it." : kind === "magic" ? "sign out, then choose “Continue with GoodDrops” if you verified there, or “Use a wallet instead”." : "sign out, then choose “Use a wallet instead”."}
+      {kind === "valora" ? "open FocusPet in your browser and sign in with it." : kind === "magic" ? "sign out, then choose “Continue with GoodDrops” or “Continue with BlockSlide” if you verified there, or “Use a wallet instead”." : "sign out, then sign in with the account or wallet you verified."}
     </p>
   );
 }

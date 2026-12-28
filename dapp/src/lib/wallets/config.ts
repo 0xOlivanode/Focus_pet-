@@ -4,6 +4,7 @@ import { CELO_RPCS } from "@/config/rpc";
 import { chosenBrowserWallet } from "./browser-wallets";
 import { magicConnector } from "./magic";
 import { miniPayProvider } from "./minipay";
+import { PARTNER_KINDS, PARTNERS } from "./partners";
 import { walletConnectConnector } from "./walletconnect";
 
 const miniPayConnector = injected({
@@ -18,7 +19,14 @@ const browserConnector = injected({
 
 export const wagmiConfig = createConfig({
   chains: [celo],
-  connectors: [miniPayConnector, magicConnector("magic", "Email or Google"), magicConnector("gooddrops", "GoodDrops"), walletConnectConnector("valora", "Valora"), browserConnector, walletConnectConnector("phone", "Your wallet")],
+  connectors: [
+    miniPayConnector,
+    magicConnector("magic", "Email or Google"),
+    ...PARTNER_KINDS.map((kind) => magicConnector(kind, PARTNERS[kind].name)),
+    walletConnectConnector("valora", "Valora"),
+    browserConnector,
+    walletConnectConnector("phone", "Your wallet"),
+  ],
   // The app lists wallet extensions itself, and only when someone asks for them.
   multiInjectedProviderDiscovery: false,
   // SessionProvider decides which wallet to bring back, so wagmi keeps nothing.

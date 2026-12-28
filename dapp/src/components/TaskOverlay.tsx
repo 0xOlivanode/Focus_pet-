@@ -24,7 +24,7 @@ function titleOf({ name, itemId }: Task): string {
   }
 }
 
-const WALLET_NAMES: Record<WalletKind, string> = { minipay: "MiniPay", valora: "Valora", magic: "your wallet", gooddrops: "your wallet", browser: "your wallet", phone: "your wallet app" };
+const WALLET_NAMES: Record<WalletKind, string> = { minipay: "MiniPay", valora: "Valora", magic: "your wallet", gooddrops: "your wallet", blockslide: "your wallet", browser: "your wallet", phone: "your wallet app" };
 
 const inWallet = (stage: Stage) => stage === "confirming";
 

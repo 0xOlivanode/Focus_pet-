@@ -20,7 +20,7 @@ import { useGame } from "@/providers/game";
 import { usePlayer, useSession } from "@/providers/session";
 import { AddFunds } from "./AddFunds";
 
-const SIGNED_IN_WITH: Record<WalletKind, string> = { minipay: "MiniPay", valora: "Valora", magic: "email or Google", gooddrops: "GoodDrops", browser: "your wallet", phone: "your wallet" };
+const SIGNED_IN_WITH: Record<WalletKind, string> = { minipay: "MiniPay", valora: "Valora", magic: "email or Google", gooddrops: "GoodDrops", blockslide: "BlockSlide", browser: "your wallet", phone: "your wallet" };
 
 function Row({ icon, title, hint, onClick, busy }: { icon: ReactNode; title: string; hint: string; onClick: () => void; busy?: boolean }) {
   return (

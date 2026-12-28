@@ -11,15 +11,16 @@ import { STAGES } from "@/lib/game/stages";
 import { notify } from "@/lib/notify";
 import { startGoogleSignIn, warmUpMagic } from "@/lib/wallets/magic";
 import { isValoraBrowser } from "@/lib/wallets/valora";
-import type { MagicKind } from "@/lib/wallets/types";
+import { PARTNER_KINDS, PARTNERS } from "@/lib/wallets/partners";
+import type { MagicKind, PartnerKind } from "@/lib/wallets/types";
 import { EmailCode } from "./EmailCode";
 import { EmailForm } from "./EmailForm";
-import { GoodDropsEmail, GoodDropsLogo } from "./GoodDropsEmail";
 import { GoogleIcon } from "./GoogleIcon";
+import { PartnerEmail, PartnerLogo } from "./PartnerEmail";
 import { ValoraConnect } from "./ValoraConnect";
 import { WalletPicker } from "./WalletPicker";
 
-type Step = { name: "choose" } | { name: "email"; kind: MagicKind; email: string } | { name: "gooddrops" } | { name: "valora" } | { name: "wallet" };
+type Step = { name: "choose" } | { name: "email"; kind: MagicKind; email: string } | { name: "partner"; partner: PartnerKind } | { name: "valora" } | { name: "wallet" };
 
 const Divider = () => (
   <div className="flex items-center gap-3 text-xs text-neutral-500"><span className="h-px flex-1 bg-neutral-800" />or<span className="h-px flex-1 bg-neutral-800" /></div>
@@ -39,14 +40,18 @@ function GoogleButton() {
   return <Button className="w-full" loading={leaving} icon={<GoogleIcon />} onClick={google}>Continue with Google</Button>;
 }
 
-function WebChoices({ onEmail, onGoodDrops, onWallet }: { onEmail: (email: string) => void; onGoodDrops: () => void; onWallet: () => void }) {
+function WebChoices({ onEmail, onPartner, onWallet }: { onEmail: (email: string) => void; onPartner: (partner: PartnerKind) => void; onWallet: () => void }) {
   useEffect(() => warmUpMagic(), []);
   return (
     <div className="flex flex-col gap-4">
       <GoogleButton />
       <Divider />
       <EmailForm onEmail={onEmail} />
-      <Button variant="secondary" className="w-full" icon={<GoodDropsLogo />} onClick={onGoodDrops}>Continue with GoodDrops</Button>
+      <div className="flex flex-col gap-2.5">
+        {PARTNER_KINDS.map((partner) => (
+          <Button key={partner} variant="secondary" className="w-full" icon={<PartnerLogo partner={partner} />} onClick={() => onPartner(partner)}>Continue with {PARTNERS[partner].name}</Button>
+        ))}
+      </div>
       <Button variant="ghost" size="sm" className="mx-auto" onClick={onWallet}>Use a wallet instead</Button>
     </div>
   );
@@ -88,7 +93,7 @@ export function SignInScreen() {
   const choices = () => {
     if (!GASLESS) return <OnlyInMiniPay />;
     if (viaValora) return <ValoraChoices onEmail={toEmail} onValora={() => setStep({ name: "valora" })} offerEmail={leftValora && !!MAGIC_KEY} />;
-    return MAGIC_KEY ? <WebChoices onEmail={toEmail} onGoodDrops={() => setStep({ name: "gooddrops" })} onWallet={() => setStep({ name: "wallet" })} /> : <OnlyInMiniPay />;
+    return MAGIC_KEY ? <WebChoices onEmail={toEmail} onPartner={(partner) => setStep({ name: "partner", partner })} onWallet={() => setStep({ name: "wallet" })} /> : <OnlyInMiniPay />;
   };
 
   return (
@@ -97,7 +102,7 @@ export function SignInScreen() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={step.name} initial={{ opacity: 0, x: step.name === "choose" ? -16 : 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
             {step.name === "email" && <EmailCode kind={step.kind} email={step.email} onBack={back} />}
-            {step.name === "gooddrops" && <GoodDropsEmail onEmail={(email) => setStep({ name: "email", kind: "gooddrops", email })} onBack={back} />}
+            {step.name === "partner" && <PartnerEmail partner={step.partner} onEmail={(email) => setStep({ name: "email", kind: step.partner, email })} onBack={back} />}
             {step.name === "valora" && <ValoraConnect onBack={() => { setLeftValora(true); back(); }} />}
             {step.name === "wallet" && <WalletPicker onBack={back} />}
             {step.name === "choose" && (

@@ -16,12 +16,13 @@ export const GASLESS = FORWARDER_ADDRESS !== null;
 
 export const MAGIC_KEY = process.env.NEXT_PUBLIC_MAGIC_PUBLISHABLE_KEY?.trim() || null;
 /**
- * GoodDrops' own Magic app. A Magic wallet belongs to the app that made it, so
- * GoodDrops players sign in through theirs and keep the wallet they verified.
- * Publishable keys are public: this one is in GoodDrops' own pages. It only works
- * from addresses on GoodDrops' list of allowed domains.
+ * Our partners' own Magic apps. A Magic wallet belongs to the app that made it, so
+ * their players sign in through theirs and keep the wallet they verified.
+ * Publishable keys are public: these are in the partners' own pages. They only work
+ * from addresses on each partner's list of allowed domains.
  */
 export const GOODDROPS_MAGIC_KEY = "pk_live_3A8445F456BBC2A6";
+export const BLOCKSLIDE_MAGIC_KEY = "pk_live_F56CD48EFEE435B1";
 export const WALLETCONNECT_PROJECT_ID = process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID?.trim() || null;
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, "") ?? "";
