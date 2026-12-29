@@ -79,9 +79,12 @@ function Account({ onClose }: { onClose: () => void }) {
         {balance !== undefined ? <p className="mt-1 font-outfit text-4xl font-semibold tabular-nums">{formatMoney(balance, currency)}</p>
           : isError ? <button type="button" onClick={() => void refetch()} className="mt-2 min-h-10 text-sm underline underline-offset-4">Couldn&apos;t load it. Try again</button>
           : <Skeleton className="mt-2 h-9 w-36 bg-white/10" />}
-        <button type="button" onClick={() => copyText(address, "Address copied")} className="mt-3 inline-flex min-h-10 items-center gap-2 text-sm text-neutral-300 transition hover:text-white">
-          {shortAddress(address)} <Copy size={13} aria-label="Copy your address" />
-        </button>
+        {/* MiniPay's team asked for no wallet address here. */}
+        {kind !== "minipay" && (
+          <button type="button" onClick={() => copyText(address, "Address copied")} className="mt-3 inline-flex min-h-10 items-center gap-2 text-sm text-neutral-300 transition hover:text-white">
+            {shortAddress(address)} <Copy size={13} aria-label="Copy your address" />
+          </button>
+        )}
       </div>
       <AddFunds />
       <div className="-mx-1">

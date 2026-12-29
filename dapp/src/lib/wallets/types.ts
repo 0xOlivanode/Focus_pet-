@@ -33,5 +33,8 @@ export const oldFunctionsOnly = (kind: WalletKind): boolean => kind === "minipay
  */
 export const oneRequestPerTap = (kind: WalletKind): boolean => kind === "minipay";
 
+/** MiniPay players hold dollars, not CELO, so their network fees come out of those. */
+export const paysFeesInDollars = (kind: WalletKind): boolean => kind === "minipay";
+
 /** MiniPay checks its own users. Everyone else has to be verified by GoodDollar. */
 export const needsVerification = (kind: WalletKind): boolean => kind !== "minipay";

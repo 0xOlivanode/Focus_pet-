@@ -16,8 +16,9 @@ import { contractError, notVerified, PlayerError } from "@/lib/errors";
 import { createDeviceKey, forgetDeviceKey, loadDeviceKey, saveDeviceKey, type DeviceKey } from "@/lib/gasless/device-key";
 import { RelayError, sendToRelay } from "@/lib/gasless/relay-client";
 import { goodDollarPermitMessage, keyActionMessage, keyApprovalMessage } from "@/lib/gasless/typed-data";
+import { chooseFeeCurrency, explainRefusal, loadFeeOptions } from "@/lib/wallets/fee-currency";
 import type { PlayerWallet } from "@/lib/wallets/player-wallet";
-import { isMagicKind, oldFunctionsOnly, oneRequestPerTap, paysOwnFees } from "@/lib/wallets/types";
+import { isMagicKind, oldFunctionsOnly, oneRequestPerTap, paysFeesInDollars, paysOwnFees } from "@/lib/wallets/types";
 import {
   encodeFreeAction, encodeGoodDollarPayment, encodeLegacyFreeAction, encodeLegacyUsdtPurchase, encodePurchase, type FreeAction, type Purchase,
 } from "./actions";
@@ -86,11 +87,18 @@ async function estimateGas(context: SubmitContext, to: Address, data: Hex, fallb
 export async function sendDirectly(context: SubmitContext, to: Address, data: Hex, fallbackGas = FALLBACK_GAS): Promise<TransactionReceipt> {
   const { wallet, client, onStage, onSent } = context;
   onStage("preparing");
-  const estimate = await whileTapCounts(wallet, estimateGas(context, to, data, fallbackGas), fallbackGas);
+  const inDollars = paysFeesInDollars(wallet.kind);
+  const [estimate, feeOptions] = await Promise.all([
+    whileTapCounts(wallet, estimateGas(context, to, data, fallbackGas), fallbackGas),
+    inDollars ? whileTapCounts(wallet, loadFeeOptions(client, wallet.player), null) : null,
+  ]);
+  const gas = (estimate * 125n) / 100n + FEE_CURRENCY_GAS;
+  const feeCurrency = inDollars ? chooseFeeCurrency(feeOptions, gas, estimate !== fallbackGas) : undefined;
   // Email and Google wallets never ask.
   onStage(isMagicKind(wallet.kind) ? "saving" : "confirming");
-  const gas = (estimate * 125n) / 100n + FEE_CURRENCY_GAS;
-  const hash = await wallet.sendTransaction({ to, data, gas });
+  const hash = await wallet.sendTransaction({ to, data, gas, feeCurrency }).catch(async (error: unknown) => {
+    throw inDollars ? await explainRefusal(client, wallet.player, gas, error) : error;
+  });
   onSent?.(hash);
   onStage("saving");
   return confirmed(client, hash);

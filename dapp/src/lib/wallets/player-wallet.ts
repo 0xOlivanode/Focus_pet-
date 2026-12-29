@@ -1,7 +1,7 @@
 // One way to use every wallet: sign a message or send a transaction.
 import { concat, createWalletClient, custom, numberToHex, type Address, type EIP1193Provider, type Hash, type Hex, type TypedDataDefinition } from "viem";
 import { celo } from "viem/chains";
-import { ATTRIBUTION_SUFFIX, USDT_FEE_CURRENCY } from "@/config/contracts";
+import { ATTRIBUTION_SUFFIX } from "@/config/contracts";
 import { CELO_RPCS } from "@/config/rpc";
 import { PlayerError } from "@/lib/errors";
 import type { WalletKind } from "./types";
@@ -11,7 +11,7 @@ export interface PlayerWallet {
   player: Address;
   signMessage(message: string): Promise<Hex>;
   signTypedData(message: unknown): Promise<Hex>;
-  sendTransaction(tx: { to: Address; data: Hex; gas: bigint }): Promise<Hash>;
+  sendTransaction(tx: { to: Address; data: Hex; gas: bigint; feeCurrency?: Address }): Promise<Hash>;
 }
 
 /** These wallets are used on other networks too, so they may be on the wrong one. */
@@ -43,8 +43,8 @@ export function playerWallet(kind: WalletKind, player: Address, provider: EIP119
     signMessage: (message) => client.signMessage({ message }),
     signTypedData: (message) => client.signTypedData(message as TypedDataDefinition),
     // Sent to the wallet as is. viem would first fill in fees meant for CELO, and
-    // MiniPay picks its own: its players pay fees in dollars.
-    sendTransaction: async ({ to, data, gas }) => {
+    // MiniPay works out its own: its players pay fees in dollars.
+    sendTransaction: async ({ to, data, gas, feeCurrency }) => {
       if (CAN_CHANGE_NETWORK.includes(kind)) await switchToCelo(provider);
       return provider.request({
         method: "eth_sendTransaction",
@@ -53,7 +53,7 @@ export function playerWallet(kind: WalletKind, player: Address, provider: EIP119
           to,
           data: concat([data, ATTRIBUTION_SUFFIX]),
           gas: numberToHex(gas),
-          ...(kind === "minipay" && { feeCurrency: USDT_FEE_CURRENCY }),
+          ...(feeCurrency && { feeCurrency }),
           ...(kind === "browser" && { chainId: numberToHex(celo.id) }), // it refuses if it's on another network
         } as never],
       });
